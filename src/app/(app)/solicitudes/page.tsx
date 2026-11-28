@@ -6,7 +6,8 @@ import { useRouter } from 'next/navigation'
 import { AppNavbar } from '@/components/AppNavbar'
 import { socialApi } from '@/lib/api/social'
 import type { ReceivedRequest, FriendRequest } from '@/types/social'
-import { Bell, Send, Check, X, UserX, Loader2, Clock } from 'lucide-react'
+import { Bell, Send, Check, X, UserX, Loader2, Clock, Archive, History } from 'lucide-react'
+import { UserAvatar } from '@/components/ui/user-avatar'
 
 const BRAND = '#65558F'
 
@@ -24,9 +25,6 @@ function timeAgo(dateStr: string): string {
   return new Date(dateStr).toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' })
 }
 
-function getInitials(name: string): string {
-  return name.split(' ').slice(0, 2).map((w) => w[0]).join('').toUpperCase()
-}
 
 // ── ReceivedItem ──────────────────────────────────────────────────────────────
 
@@ -48,10 +46,9 @@ function ReceivedItem({
     <div className="flex items-center gap-3 p-4">
       <button
         onClick={() => router.push(`/perfil/${req.from_user.user_id}`)}
-        className="w-11 h-11 rounded-full flex items-center justify-center text-white font-semibold text-sm shrink-0 hover:opacity-80 transition-opacity"
-        style={{ backgroundColor: BRAND }}
+        className="shrink-0 rounded-full hover:opacity-80 transition-opacity"
       >
-        {getInitials(name)}
+        <UserAvatar userId={req.from_user.user_id} name={name} size={44} color={BRAND} />
       </button>
 
       <div className="flex-1 min-w-0">
@@ -110,10 +107,9 @@ function SentItem({
     <div className="flex items-center gap-3 p-4">
       <button
         onClick={() => router.push(`/perfil/${req.other_user_id}`)}
-        className="w-11 h-11 rounded-full flex items-center justify-center text-white font-semibold text-sm shrink-0 hover:opacity-80 transition-opacity"
-        style={{ backgroundColor: '#9e8bbf' }}
+        className="shrink-0 rounded-full hover:opacity-80 transition-opacity"
       >
-        {getInitials(name)}
+        <UserAvatar userId={req.other_user_id} name={name} size={44} color={'#9e8bbf'} />
       </button>
 
       <div className="flex-1 min-w-0">
@@ -144,9 +140,74 @@ function SentItem({
   )
 }
 
+// ── HistoryItem (gestionadas / archivadas) ────────────────────────────────────
+
+// El backend guarda el estado como texto en español
+const STATUS_CLS: Record<string, string> = {
+  Aceptada: 'bg-green-50 text-green-600',
+  Rechazada: 'bg-red-50 text-red-500',
+  Pendiente: 'bg-yellow-50 text-yellow-600',
+}
+
+function HistoryItem({
+  req,
+  onArchive,
+  loading,
+}: {
+  req: FriendRequest
+  onArchive?: () => void
+  loading: boolean
+}) {
+  const router = useRouter()
+  const name = req.other_display_name || req.other_username
+  const status = {
+    text: req.status ?? '—',
+    cls: STATUS_CLS[req.status ?? ''] ?? 'bg-gray-100 text-gray-500',
+  }
+
+  return (
+    <div className="flex items-center gap-3 p-4">
+      <button
+        onClick={() => router.push(`/perfil/${req.other_user_id}`)}
+        className="shrink-0 rounded-full hover:opacity-80 transition-opacity"
+      >
+        <UserAvatar userId={req.other_user_id} name={name} size={44} color={req.direction === 'sent' ? '#9e8bbf' : BRAND} />
+      </button>
+
+      <div className="flex-1 min-w-0">
+        <button
+          onClick={() => router.push(`/perfil/${req.other_user_id}`)}
+          className="text-sm font-semibold text-gray-900 hover:underline text-left"
+        >
+          {name}
+        </button>
+        <p className="text-xs text-gray-400 mt-0.5">
+          @{req.other_username} · {req.direction === 'sent' ? 'Enviada' : 'Recibida'}
+        </p>
+        <p className="text-[11px] text-gray-400 mt-0.5 flex items-center gap-1">
+          <Clock size={10} /> {timeAgo(req.responded_at ?? req.created_at)}
+          <span className={`ml-1 px-1.5 py-0.5 rounded-md font-medium ${status.cls}`}>{status.text}</span>
+        </p>
+      </div>
+
+      {onArchive && (
+        <button
+          onClick={onArchive}
+          disabled={loading}
+          title="Archivar solicitud"
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium text-gray-600 bg-gray-100 hover:bg-gray-200 transition-colors disabled:opacity-50 shrink-0"
+        >
+          {loading ? <Loader2 size={12} className="animate-spin" /> : <Archive size={12} />}
+          Archivar
+        </button>
+      )}
+    </div>
+  )
+}
+
 // ── Page ──────────────────────────────────────────────────────────────────────
 
-type Tab = 'received' | 'sent'
+type Tab = 'received' | 'sent' | 'handled' | 'archived'
 
 export default function SolicitudesPage() {
   const [activeTab, setActiveTab] = useState<Tab>('received')
@@ -163,6 +224,18 @@ export default function SolicitudesPage() {
     queryKey: ['social', 'friend-requests', 'sent'],
     queryFn: socialApi.getSentRequests,
     refetchOnWindowFocus: true,
+  })
+
+  const { data: handled, isLoading: loadingHandled } = useQuery({
+    queryKey: ['social', 'friend-requests', 'handled'],
+    queryFn: socialApi.getHandledRequests,
+    enabled: activeTab === 'handled',
+  })
+
+  const { data: archived, isLoading: loadingArchived } = useQuery({
+    queryKey: ['social', 'friend-requests', 'archived'],
+    queryFn: socialApi.getArchivedRequests,
+    enabled: activeTab === 'archived',
   })
 
   const invalidate = () => {
@@ -184,6 +257,12 @@ export default function SolicitudesPage() {
 
   const cancelMut = useMutation({
     mutationFn: socialApi.cancelRequest,
+    onMutate: (id) => setActionId(id),
+    onSettled: () => { setActionId(null); invalidate() },
+  })
+
+  const archiveMut = useMutation({
+    mutationFn: socialApi.archiveRequest,
     onMutate: (id) => setActionId(id),
     onSettled: () => { setActionId(null); invalidate() },
   })
@@ -212,11 +291,13 @@ export default function SolicitudesPage() {
           {([
             { key: 'received', label: 'Recibidas', count: receivedCount, icon: Bell },
             { key: 'sent', label: 'Enviadas', count: sentCount, icon: Send },
+            { key: 'handled', label: 'Gestionadas', count: 0, icon: History },
+            { key: 'archived', label: 'Archivadas', count: 0, icon: Archive },
           ] as const).map(({ key, label, count, icon: Icon }) => (
             <button
               key={key}
               onClick={() => setActiveTab(key)}
-              className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-medium transition-all ${
+              className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 px-1 rounded-xl text-sm font-medium transition-all ${
                 activeTab === key
                   ? 'text-white shadow-sm'
                   : 'text-gray-500 hover:text-gray-700'
@@ -288,6 +369,51 @@ export default function SolicitudesPage() {
                   loading={actionId === req.request_id}
                   onCancel={() => cancelMut.mutate(req.request_id)}
                 />
+              ))}
+            </>
+          )}
+
+          {/* Gestionadas (CU23) */}
+          {activeTab === 'handled' && (
+            <>
+              {loadingHandled && (
+                <div className="py-12 flex justify-center">
+                  <Loader2 size={20} className="animate-spin text-gray-400" />
+                </div>
+              )}
+              {!loadingHandled && (handled?.length ?? 0) === 0 && (
+                <div className="py-16 text-center">
+                  <History size={36} className="mx-auto mb-3 text-gray-300" />
+                  <p className="text-sm font-medium text-gray-500">No hay solicitudes gestionadas</p>
+                </div>
+              )}
+              {handled?.map((req) => (
+                <HistoryItem
+                  key={req.request_id}
+                  req={req}
+                  loading={actionId === req.request_id}
+                  onArchive={() => archiveMut.mutate(req.request_id)}
+                />
+              ))}
+            </>
+          )}
+
+          {/* Archivadas (CU23) */}
+          {activeTab === 'archived' && (
+            <>
+              {loadingArchived && (
+                <div className="py-12 flex justify-center">
+                  <Loader2 size={20} className="animate-spin text-gray-400" />
+                </div>
+              )}
+              {!loadingArchived && (archived?.length ?? 0) === 0 && (
+                <div className="py-16 text-center">
+                  <Archive size={36} className="mx-auto mb-3 text-gray-300" />
+                  <p className="text-sm font-medium text-gray-500">No tenés solicitudes archivadas</p>
+                </div>
+              )}
+              {archived?.map((req) => (
+                <HistoryItem key={req.request_id} req={req} loading={false} />
               ))}
             </>
           )}

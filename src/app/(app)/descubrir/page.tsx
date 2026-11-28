@@ -5,7 +5,6 @@ import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { AppNavbar } from '@/components/AppNavbar'
-import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
@@ -23,6 +22,7 @@ import {
   Map as MapIcon,
 } from 'lucide-react'
 import { discoveryApi } from '@/lib/api/discovery'
+import { UserAvatar } from '@/components/ui/user-avatar'
 
 // ── Tipos ─────────────────────────────────────────────────────────────────────
 
@@ -45,16 +45,6 @@ function formatDate(iso: string) {
     month: 'short',
     year: 'numeric',
   })
-}
-
-function initials(name?: string | null) {
-  if (!name) return '?'
-  return name
-    .split(' ')
-    .map((w) => w[0])
-    .join('')
-    .toUpperCase()
-    .slice(0, 2)
 }
 
 /** Normaliza respuesta: acepta array directo, { data: [] } o { items: [] } (paginado) */
@@ -139,11 +129,7 @@ function MusicianCard({ musician, onClick }: { musician: any; onClick: () => voi
 
   return (
     <div className="flex items-center gap-4 p-4 border border-gray-100 rounded-xl hover:border-[#65558F]/30 hover:bg-purple-50/30 transition-all">
-      <Avatar className="w-12 h-12 ring-2 ring-[#65558F]/20 shrink-0">
-        <AvatarFallback className="text-white font-semibold text-sm" style={{ backgroundColor: '#65558F' }}>
-          {initials(name)}
-        </AvatarFallback>
-      </Avatar>
+      <UserAvatar userId={userId} name={name} size={48} className="ring-2 ring-[#65558F]/20" />
 
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2 flex-wrap">

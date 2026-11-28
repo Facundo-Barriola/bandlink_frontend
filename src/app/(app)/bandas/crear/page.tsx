@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useQuery, useMutation } from '@tanstack/react-query'
 import { useAuth } from '@/hooks/useAuth'
@@ -8,6 +8,7 @@ import { AppNavbar } from '@/components/AppNavbar'
 import { bandsApi } from '@/lib/api/bands'
 import { socialApi } from '@/lib/api/social'
 import type { Friend } from '@/types/social'
+import { UserAvatar } from '@/components/ui/user-avatar'
 import {
   Music2,
   ArrowLeft,
@@ -30,7 +31,6 @@ function FriendToggle({
   onToggle: () => void
 }) {
   const displayName = friend.friend.display_name || friend.friend.username
-  const initials = displayName.slice(0, 2).toUpperCase()
 
   return (
     <button
@@ -43,12 +43,7 @@ function FriendToggle({
       }`}
     >
       {/* Avatar */}
-      <div
-        className="w-9 h-9 rounded-full flex items-center justify-center shrink-0 text-sm font-bold text-white"
-        style={{ backgroundColor: '#65558F' }}
-      >
-        {initials}
-      </div>
+      <UserAvatar userId={friend.friend.user_id} name={displayName} size={36} />
 
       {/* Info */}
       <div className="flex-1 min-w-0">
@@ -79,11 +74,12 @@ export default function CrearBandaPage() {
   const [selectedFriends, setSelectedFriends] = useState<string[]>([]) // user ids
   const [error, setError] = useState<string | null>(null)
 
-  // Redirigir si no es músico
-  if (user && user.role !== 'MUSICIAN') {
-    router.replace('/bandas')
-    return null
-  }
+  const notMusician = !!user && user.role !== 'MUSICIAN'
+
+  // Redirigir si no es músico (en un efecto: no se navega durante el render)
+  useEffect(() => {
+    if (notMusician) router.replace('/bandas')
+  }, [notMusician, router])
 
   const { data: friends = [], isLoading: loadingFriends } = useQuery({
     queryKey: ['social', 'friends'],
@@ -133,6 +129,9 @@ export default function CrearBandaPage() {
   }
 
   const isPending = createMutation.isPending
+
+  // El return temprano va después de todos los hooks (rules-of-hooks)
+  if (notMusician) return null
 
   return (
     <div className="min-h-screen bg-gray-100">

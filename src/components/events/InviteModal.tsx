@@ -6,6 +6,7 @@ import { X, Search, Check } from 'lucide-react'
 import { socialApi } from '@/lib/api/social'
 import { eventsApi } from '@/lib/api/events'
 import { apiErrorMessage } from '@/lib/booking-format'
+import { UserAvatar } from '@/components/ui/user-avatar'
 
 /** CU63 – Enviar invitación de evento (a conexiones). */
 export function InviteModal({
@@ -112,9 +113,7 @@ export function InviteModal({
                       className={`flex items-center justify-between rounded-xl px-3 py-2.5 text-left transition-colors ${on ? 'bg-[#65558F1A]' : 'hover:bg-gray-50'}`}
                     >
                       <span className="flex items-center gap-3">
-                        <span className="w-8 h-8 rounded-full flex items-center justify-center text-white text-sm font-semibold" style={{ backgroundColor: '#65558F' }}>
-                          {(f.friend.display_name ?? f.friend.username).charAt(0).toUpperCase()}
-                        </span>
+                        <UserAvatar userId={f.friend.user_id} name={f.friend.display_name ?? f.friend.username} size={32} letters={1} />
                         <span>
                           <span className="block text-sm font-semibold text-gray-800">{f.friend.display_name ?? f.friend.username}</span>
                           <span className="block text-xs text-gray-400">@{f.friend.username}</span>

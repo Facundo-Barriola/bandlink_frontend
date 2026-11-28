@@ -9,6 +9,8 @@ import { useAuthStore } from '@/store/auth.store'
 import { apiErrorMessage } from '@/lib/booking-format'
 import { fromLocalInput, toLocalInput } from '@/lib/event-format'
 import { PlacePicker, type PickedPlace } from './PlacePicker'
+import { HelpTip } from '@/components/ui/help-tip'
+import { DateTimePicker } from '@/components/ui/date-time-picker'
 
 const labelClass = 'block text-xs font-semibold text-[#65558F] uppercase tracking-wide mb-1.5'
 const inputClass =
@@ -39,7 +41,14 @@ export function EventFormModal({
   const [visibility, setVisibility] = useState<'public' | 'private'>(event?.visibility ?? 'public')
   const [hostBandId, setHostBandId] = useState(event?.host_band_id ?? '')
   const [place, setPlace] = useState<PickedPlace | null>(
-    event?.places ? { place_id: event.places.place_id, label: [event.places.name, event.places.city].filter(Boolean).join(', ') } : null,
+    event?.places
+      ? {
+          place_id: event.places.place_id,
+          label: [event.places.name, event.places.city].filter(Boolean).join(', '),
+          lat: event.places.lat != null ? Number(event.places.lat) : undefined,
+          lng: event.places.lng != null ? Number(event.places.lng) : undefined,
+        }
+      : null,
   )
   const [error, setError] = useState<string | null>(null)
 
@@ -117,22 +126,22 @@ export function EventFormModal({
           <div className="grid sm:grid-cols-2 gap-3">
             <div>
               <label className={labelClass}>Inicio <span className="text-red-400">*</span></label>
-              <input type="datetime-local" value={startsAt} onChange={(e) => setStartsAt(e.target.value)} className={inputClass} />
+              <DateTimePicker value={startsAt} onChange={setStartsAt} min={isEdit ? undefined : toLocalInput(new Date().toISOString())} placeholder="Elegí cuándo empieza" />
             </div>
             <div>
               <label className={labelClass}>Fin</label>
-              <input type="datetime-local" value={endsAt} min={startsAt} onChange={(e) => setEndsAt(e.target.value)} className={inputClass} />
+              <DateTimePicker value={endsAt} onChange={setEndsAt} min={startsAt || undefined} placeholder="Opcional" defaultTime={startsAt ? startsAt.slice(11, 16) : '23:00'} align="right" clearable />
             </div>
           </div>
 
           <div>
-            <label className={labelClass}>Lugar</label>
+            <label className={labelClass}>Lugar <HelpTip text="Escribí la dirección o tocá «Mapa» para marcar el punto exacto. Podés ponerle un nombre al lugar." /></label>
             <PlacePicker value={place} onChange={setPlace} />
           </div>
 
           <div className="grid sm:grid-cols-2 gap-3">
             <div>
-              <label className={labelClass}>Aforo</label>
+              <label className={labelClass}>Aforo <HelpTip text="Cantidad máxima de asistentes. Al llenarse, nadie más puede confirmar. Vacío = sin límite." /></label>
               <input
                 type="number"
                 min={1}
@@ -154,7 +163,7 @@ export function EventFormModal({
           </div>
 
           <div>
-            <label className={labelClass}>Visibilidad</label>
+            <label className={labelClass}>Visibilidad <HelpTip text="Público: lo ve cualquier usuario. Privado: solo quienes invites." /></label>
             <div className="grid grid-cols-2 gap-2">
               {([
                 { v: 'public', icon: Globe, label: 'Público', hint: 'Lo ve cualquier usuario' },

@@ -8,6 +8,7 @@ import { studioApi } from '@/lib/api/studio'
 import { geoApi } from '@/lib/api/geo'
 import { useAuthStore } from '@/store/auth.store'
 import type { Equipment, AddAvailabilityRule } from '@/types/studio'
+import { HelpTip } from '@/components/ui/help-tip'
 
 
 const DAYS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado']
@@ -481,7 +482,7 @@ function RoomSection({
                 />
               </div>
               <div>
-                <label className={labelClass}>Precio / hora</label>
+                <label className={labelClass}>Precio / hora <HelpTip text="Precio en pesos por hora de uso de esta sala. Lo podés cambiar después." /></label>
                 <input
                   type="number"
                   min={0}
@@ -492,7 +493,7 @@ function RoomSection({
                 />
               </div>
               <div>
-                <label className={labelClass}>Mín. minutos</label>
+                <label className={labelClass}>Mín. minutos <HelpTip text="Duración mínima que un músico puede reservar (por ejemplo, 60)." /></label>
                 <input
                   type="number"
                   min={15}

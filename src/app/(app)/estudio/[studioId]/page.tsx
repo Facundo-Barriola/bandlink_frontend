@@ -13,6 +13,7 @@ import { RoomBlocksPanel } from '@/components/studio/RoomBlocksPanel'
 import { EditStudioModal } from '@/components/studio/EditStudioModal'
 import { RoomPickerModal } from '@/components/studio/RoomPickerModal'
 import type { Equipment, AddAvailabilityRule } from '@/types/studio'
+import { useAvatarStore } from '@/store/avatar.store'
 import {
   Building2, Star, MapPin, Phone, Clock, ImageIcon,
   ChevronDown, ChevronUp, Wrench, Camera, Plus, Pencil,
@@ -540,7 +541,12 @@ function EstudioPageInner() {
 
   const { mutate: uploadAvatar, isPending: uploadingAvatar } = useMutation({
     mutationFn: (file: File) => studioApi.uploadStudioAvatar(studioId, file),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['studio', studioId] }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['studio', studioId] })
+      // El dueño sin foto propia usa la de la sala como avatar
+      const ownerId = useAuthStore.getState().user?.userId
+      if (ownerId) useAvatarStore.getState().bump(ownerId)
+    },
   })
 
   const { mutate: uploadStudioMedia, isPending: uploadingMedia } = useMutation({

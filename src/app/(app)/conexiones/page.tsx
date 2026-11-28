@@ -8,12 +8,10 @@ import { socialApi } from '@/lib/api/social'
 import { chatApi } from '@/lib/api/chat'
 import type { Friend } from '@/types/social'
 import { Users, MessageSquare, UserMinus, Loader2, Search, UserPlus } from 'lucide-react'
+import { UserAvatar } from '@/components/ui/user-avatar'
 
 const BRAND = '#65558F'
 
-function getInitials(name: string): string {
-  return name.split(' ').slice(0, 2).map((w) => w[0]).join('').toUpperCase()
-}
 
 // ── FriendCard ────────────────────────────────────────────────────────────────
 
@@ -39,10 +37,9 @@ function FriendCard({
       {/* Avatar */}
       <button
         onClick={() => router.push(`/perfil/${friend.user_id}`)}
-        className="w-11 h-11 rounded-full flex items-center justify-center text-white font-semibold text-sm shrink-0 hover:opacity-80 transition-opacity"
-        style={{ backgroundColor: BRAND }}
+        className="shrink-0 rounded-full hover:opacity-80 transition-opacity"
       >
-        {getInitials(name)}
+        <UserAvatar userId={friend.user_id} name={name} size={44} />
       </button>
 
       {/* Info */}

@@ -7,10 +7,16 @@ import { useAuth } from '@/hooks/useAuth'
 import { AppNavbar } from '@/components/AppNavbar'
 import { chatApi } from '@/lib/api/chat'
 import { useChatSocket } from '@/hooks/useChatSocket'
-import type { Message, Conversation } from '@/types/chat'
+import type { Message } from '@/types/chat'
 import { ArrowLeft, Send, Loader2, MoreVertical, Pencil, Trash2, Check, X } from 'lucide-react'
-
-const BRAND = '#65558F'
+import Link from 'next/link'
+import {
+  BRAND,
+  ChatSidebar,
+  ConversationAvatar,
+  getConversationName,
+  getConversationSubtitle,
+} from '@/components/chat/ChatSidebar'
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -28,19 +34,6 @@ function formatDateSeparator(dateStr: string): string {
   if (d.toDateString() === today.toDateString()) return 'Hoy'
   if (d.toDateString() === yesterday.toDateString()) return 'Ayer'
   return d.toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' })
-}
-
-function getConversationName(conv: Conversation, currentUserId: string): string {
-  if (conv.conversation_type === 'direct') {
-    const other = conv.members.find((m) => m.user_id !== currentUserId)
-    return other?.display_name || other?.username || 'Usuario'
-  }
-  if (conv.conversation_type === 'band') return 'Chat de banda'
-  return 'Conversación'
-}
-
-function getInitials(name: string): string {
-  return name.split(' ').slice(0, 2).map((w) => w[0]).join('').toUpperCase()
 }
 
 // ── MessageBubble ─────────────────────────────────────────────────────────────
@@ -205,15 +198,26 @@ export default function ConversationPage() {
     }
   }, [messages.length])
 
-  // ── Conversation info from cache ──────────────────────────────────────────
+  // ── Conversation info ─────────────────────────────────────────────────────
 
-  const conversations = queryClient.getQueryData<Conversation[]>(['chat', 'conversations'])
+  // Query (no getQueryData): si se entra directo desde una notificación la lista
+  // todavía no está en caché y el header quedaba como "Chat".
+  const { data: conversations } = useQuery({
+    queryKey: ['chat', 'conversations'],
+    queryFn: chatApi.getConversations,
+    refetchInterval: 15_000,
+  })
   const conversation = conversations?.find((c) => c.conversation_id === conversationId)
+  // Respaldo mientras carga la lista: el nombre del otro participante sale de los mensajes
+  const otherFromMessages = messages.find((m) => m.sender_user_id !== user?.userId)?.users
   const convName = conversation && user
     ? getConversationName(conversation, user.userId)
-    : 'Chat'
-  const convInitials = getInitials(convName)
-  const isGroup = conversation?.conversation_type !== 'direct'
+    : otherFromMessages?.display_name || otherFromMessages?.username || ''
+  const convSubtitle = conversation && user ? getConversationSubtitle(conversation, user.userId) : ''
+  const otherMember = conversation?.conversation_type === 'direct'
+    ? conversation.members.find((m) => m.user_id !== user?.userId)
+    : undefined
+  const isGroup = !!conversation && conversation.conversation_type !== 'direct'
 
   // ── Socket ────────────────────────────────────────────────────────────────
 
@@ -233,6 +237,7 @@ export default function ConversationPage() {
       markRead()
       // Invalidate conversations list to refresh unread counts
       queryClient.invalidateQueries({ queryKey: ['chat', 'conversations'] })
+      setTimeout(() => queryClient.invalidateQueries({ queryKey: ['notifications'] }), 800)
     },
     onMessageEdited: (edited) => {
       setMessages((prev) =>
@@ -252,7 +257,10 @@ export default function ConversationPage() {
   useEffect(() => {
     if (!conversationId) return
     const t = setTimeout(() => {
-      chatApi.markAsRead(conversationId).catch(() => {})
+      chatApi
+        .markAsRead(conversationId)
+        .catch(() => {})
+        .finally(() => queryClient.invalidateQueries({ queryKey: ['notifications'] }))
       queryClient.invalidateQueries({ queryKey: ['chat', 'conversations'] })
     }, 500)
     return () => clearTimeout(t)
@@ -374,48 +382,53 @@ export default function ConversationPage() {
   // ── JSX ───────────────────────────────────────────────────────────────────
 
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col">
+    <div className="h-screen flex flex-col bg-gray-100">
       <AppNavbar />
 
-      {/* Conversation header */}
-      <div className="bg-white border-b border-gray-100 sticky top-16 z-40">
-        <div className="max-w-2xl mx-auto px-4 h-14 flex items-center gap-3">
-          <button
-            onClick={() => router.push('/chat')}
-            className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-gray-100 transition-colors shrink-0"
-          >
-            <ArrowLeft size={16} className="text-gray-600" />
-          </button>
-
-          <div
-            className="w-9 h-9 rounded-full flex items-center justify-center text-white text-xs font-semibold shrink-0"
-            style={{ backgroundColor: BRAND }}
-          >
-            {convInitials}
+      <div className="flex-1 min-h-0 w-full max-w-6xl mx-auto md:px-4 md:py-4">
+        <div className="h-full flex md:rounded-2xl md:shadow-sm overflow-hidden bg-white">
+          {/* Lista de chats (solo escritorio) */}
+          <div className="hidden md:block w-[340px] border-r border-gray-100 shrink-0 min-h-0">
+            <ChatSidebar activeId={conversationId} currentUserId={user?.userId ?? ''} />
           </div>
 
-          <div className="min-w-0">
-            <p className="text-sm font-semibold text-gray-900 truncate">{convName}</p>
-            {conversation?.conversation_type && (
-              <p className="text-xs text-gray-400 capitalize">
-                {conversation.conversation_type === 'direct'
-                  ? 'Mensaje directo'
-                  : conversation.conversation_type === 'band'
-                    ? 'Banda'
-                    : 'Reserva'}
-              </p>
-            )}
-          </div>
-        </div>
-      </div>
+          {/* Conversación */}
+          <section className="flex-1 min-w-0 min-h-0 flex flex-col bg-gray-50">
+            {/* Header */}
+            <div className="bg-white border-b border-gray-100 h-16 px-4 flex items-center gap-3 shrink-0">
+              <button
+                onClick={() => router.push('/chat')}
+                className="md:hidden w-8 h-8 rounded-full flex items-center justify-center hover:bg-gray-100 transition-colors shrink-0"
+                aria-label="Volver a los chats"
+              >
+                <ArrowLeft size={16} className="text-gray-600" />
+              </button>
 
-      {/* Messages area */}
-      <div className="flex-1 flex flex-col max-w-2xl w-full mx-auto">
-        <div
-          ref={scrollAreaRef}
-          className="flex-1 overflow-y-auto py-4 space-y-2"
-          style={{ maxHeight: 'calc(100vh - 64px - 56px - 72px)' }}
-        >
+              {convName ? (
+                <>
+                  <ConversationAvatar conv={conversation} name={convName} size={40} currentUserId={user?.userId} fallbackUserId={otherFromMessages?.user_id} />
+                  <div className="min-w-0 flex-1">
+                    {otherMember ? (
+                      <Link href={`/perfil/${otherMember.user_id}`} className="text-sm font-semibold text-gray-900 truncate hover:underline block">
+                        {convName}
+                      </Link>
+                    ) : (
+                      <p className="text-sm font-semibold text-gray-900 truncate">{convName}</p>
+                    )}
+                    {convSubtitle && <p className="text-xs text-gray-400 truncate">{convSubtitle}</p>}
+                  </div>
+                </>
+              ) : (
+                // Esqueleto mientras se resuelve el nombre
+                <div className="flex items-center gap-3 animate-pulse">
+                  <div className="w-10 h-10 rounded-full bg-gray-200" />
+                  <div className="h-3 w-32 rounded bg-gray-200" />
+                </div>
+              )}
+            </div>
+
+            {/* Mensajes */}
+            <div ref={scrollAreaRef} className="flex-1 min-h-0 overflow-y-auto py-4 space-y-2">
           {/* Load more */}
           {hasMore && (
             <div className="flex justify-center py-2">
@@ -448,10 +461,10 @@ export default function ConversationPage() {
 
           {renderedMessages()}
           <div ref={bottomRef} />
-        </div>
+            </div>
 
         {/* Input */}
-        <div className="bg-white border-t border-gray-100 px-4 py-3 sticky bottom-0">
+        <div className="bg-white border-t border-gray-100 px-4 py-3 shrink-0">
           {/* Edit mode banner */}
           {editingMsg && (
             <div className="flex items-center justify-between mb-2 px-1">
@@ -517,6 +530,8 @@ export default function ConversationPage() {
               </>
             )}
           </div>
+        </div>
+          </section>
         </div>
       </div>
     </div>

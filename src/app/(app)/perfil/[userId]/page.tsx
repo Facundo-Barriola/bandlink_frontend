@@ -11,6 +11,7 @@ import { socialApi } from '@/lib/api/social'
 import { ReviewsSection } from '@/components/reviews/ReviewsSection'
 import { ReportButton } from '@/components/reviews/ReportButton'
 import { chatApi } from '@/lib/api/chat'
+import { useAvatarStore } from '@/store/avatar.store'
 import {
     Music2, Users, Camera, ImageIcon,
     Pencil, Plus, X, MapPin, ChevronRight,
@@ -153,7 +154,11 @@ export default function PerfilPage() {
     // Profile mutations
     const { mutate: doUploadAvatar, isPending: uploadingAvatar } = useMutation({
         mutationFn: (file: File) => musiciansApi.uploadAvatar(file),
-        onSuccess: () => queryClient.invalidateQueries({ queryKey: ['musician-profile', profileUserId] }),
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['musician-profile', profileUserId] })
+            // Refresca la foto en navbar, chats, listas, etc.
+            useAvatarStore.getState().bump(profileUserId)
+        },
     })
 
     const handleAvatarChange = (e: React.ChangeEvent<HTMLInputElement>) => {

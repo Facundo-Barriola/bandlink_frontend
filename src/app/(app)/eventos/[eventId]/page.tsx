@@ -16,6 +16,7 @@ import { eventsApi, type EventDetail } from '@/lib/api/events'
 import { bandsApi } from '@/lib/api/bands'
 import { useAuthStore } from '@/store/auth.store'
 import { apiErrorMessage } from '@/lib/booking-format'
+import { UserAvatar } from '@/components/ui/user-avatar'
 import {
   downloadIcs, eventHasEnded, eventHasStarted, formatEventDate, formatEventTime,
   formatPlace, googleCalendarUrl, hostName,
@@ -254,9 +255,7 @@ function EventDetailInner() {
                     href={`/perfil/${a.user_id}`}
                     className="flex items-center gap-2 rounded-full border border-gray-100 pl-1 pr-3 py-1 hover:bg-gray-50"
                   >
-                    <span className="w-7 h-7 rounded-full flex items-center justify-center text-white text-xs font-semibold" style={{ backgroundColor: '#65558F' }}>
-                      {(a.users.display_name ?? a.users.username).charAt(0).toUpperCase()}
-                    </span>
+                    <UserAvatar userId={a.user_id} name={a.users.display_name ?? a.users.username} size={28} letters={1} />
                     <span className="text-sm text-gray-700">{a.users.display_name ?? a.users.username}</span>
                   </Link>
                 ))}

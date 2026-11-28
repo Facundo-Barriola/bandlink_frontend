@@ -47,7 +47,8 @@ export function describeNotification(n: AppNotification): NotificationView {
       }
     case 'new_message':
       return {
-        text: `${actor} te envió un mensaje`,
+        // El backend agrupa los mensajes de un mismo chat mientras la notificación no se lea
+        text: Number(p.count) > 1 ? `${actor} te envió ${Number(p.count)} mensajes` : `${actor} te envió un mensaje`,
         detail: s(p.preview) ?? undefined,
         href: s(p.conversation_id) ? `/chat/${s(p.conversation_id)}` : '/chat',
         icon: MessageCircle,

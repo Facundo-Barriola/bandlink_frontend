@@ -58,6 +58,16 @@ export const socialApi = {
   cancelRequest: (requestId: string): Promise<{ message: string }> =>
     client.delete(`/social/friend-requests/${requestId}`).then((r) => r.data),
 
+  // CU23 — solicitudes gestionadas y archivadas
+  getHandledRequests: (): Promise<FriendRequest[]> =>
+    client.get<FriendRequest[]>('/social/friend-requests/handled').then((r) => r.data),
+
+  getArchivedRequests: (): Promise<FriendRequest[]> =>
+    client.get<FriendRequest[]>('/social/friend-requests/archived').then((r) => r.data),
+
+  archiveRequest: (requestId: string): Promise<{ message: string }> =>
+    client.patch(`/social/friend-requests/${requestId}/archive`).then((r) => r.data),
+
   // ── Estado social de un usuario ───────────────────────────────────────────
 
   getUserSocialStatus: (userId: string): Promise<SocialStatus> =>

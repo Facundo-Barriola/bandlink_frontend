@@ -8,6 +8,7 @@ import { reviewsApi, type ReviewAuthor } from '@/lib/api/reviews'
 import { useAuthStore } from '@/store/auth.store'
 import { apiErrorMessage } from '@/lib/booking-format'
 import { StarDisplay, StarInput } from './StarInput'
+import { UserAvatar } from '@/components/ui/user-avatar'
 
 type Target = { type: 'studio' | 'user'; id: string }
 
@@ -205,10 +206,9 @@ export function ReviewsSection({
               <div key={r.id} className="flex gap-3 py-3 first:pt-0">
                 <Link
                   href={`/perfil/${r.authorId}`}
-                  className="w-9 h-9 rounded-full flex items-center justify-center text-white text-sm font-bold shrink-0"
-                  style={{ backgroundColor: '#65558F' }}
+                  className="shrink-0 rounded-full"
                 >
-                  {name.charAt(0).toUpperCase()}
+                  <UserAvatar userId={r.authorId} name={name} size={36} letters={1} />
                 </Link>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">

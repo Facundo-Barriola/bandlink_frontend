@@ -11,6 +11,7 @@ import { bandsApi } from '@/lib/api/bands'
 import { socialApi } from '@/lib/api/social'
 import { musiciansApi } from '@/lib/api/musicians'
 import type { BandMember, BandOpening } from '@/lib/api/bands'
+import { UserAvatar } from '@/components/ui/user-avatar'
 import {
   Music2,
   ArrowLeft,
@@ -38,16 +39,9 @@ import {
 
 // ── Avatar ────────────────────────────────────────────────────────────────────
 
-function Avatar({ name, size = 10 }: { name: string; size?: number }) {
-  const initials = name.slice(0, 2).toUpperCase()
-  return (
-    <div
-      className={`w-${size} h-${size} rounded-full flex items-center justify-center text-white font-bold text-sm shrink-0`}
-      style={{ backgroundColor: '#65558F' }}
-    >
-      {initials}
-    </div>
-  )
+/** size en unidades de Tailwind (10 = 40px). Muestra la foto del usuario si tiene. */
+function Avatar({ name, size = 10, userId }: { name: string; size?: number; userId?: string }) {
+  return <UserAvatar userId={userId} name={name} size={size * 4} />
 }
 
 // ── Member row ────────────────────────────────────────────────────────────────
@@ -68,7 +62,7 @@ function MemberRow({
   const name = member.users?.display_name || member.users?.username || 'Usuario'
   return (
     <div className="flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-gray-50 transition-colors">
-      <Avatar name={name} size={10} />
+      <Avatar name={name} size={10} userId={member.users?.user_id} />
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-1.5 flex-wrap">
           <span className="text-sm font-semibold text-gray-900 truncate">{name}</span>
@@ -187,7 +181,7 @@ function InviteModal({
                         : 'border-gray-100 hover:border-gray-200'
                     }`}
                   >
-                    <Avatar name={name} size={9} />
+                    <Avatar name={name} size={9} userId={f.friend.user_id} />
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-semibold text-gray-900 truncate">{name}</p>
                       <p className="text-xs text-gray-400">@{f.friend.username}</p>

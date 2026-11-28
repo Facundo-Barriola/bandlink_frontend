@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
+import { HelpTip } from '@/components/ui/help-tip'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -214,7 +215,7 @@ export function BookingModal({ studioId, room, booking, onClose }: Props) {
                   />
                 </div>
                 <div>
-                  <label className={labelClass}>Duración</label>
+                  <label className={labelClass}>Duración <HelpTip text="Cada sala puede tener una duración mínima de reserva." /></label>
                   <select
                     value={duration}
                     onChange={(e) => { setDuration(parseInt(e.target.value)); setSlot(null) }}
@@ -230,7 +231,7 @@ export function BookingModal({ studioId, room, booking, onClose }: Props) {
               </div>
 
               <div>
-                <label className={labelClass}>Horarios disponibles</label>
+                <label className={labelClass}>Horarios disponibles <HelpTip text="Solo ves los turnos libres. Al elegir uno queda reservado 10 minutos para que confirmes." /></label>
                 {loadingSlots ? (
                   <div className="flex items-center gap-2 text-sm text-gray-400 py-4">
                     <Loader2 size={16} className="animate-spin" /> Buscando horarios…
