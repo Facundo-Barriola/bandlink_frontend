@@ -25,6 +25,7 @@ export interface Band {
   owner_user_id: string
   name: string
   description?: string | null
+  spotify_url?: string | null
   is_active?: boolean
   created_at: string
   places?: { place_id: string; city: string; country: string }[]
@@ -62,6 +63,22 @@ export interface BandOpening {
 }
 
 
+export interface OpeningApplication {
+  application_id: string
+  opening_id: string
+  user_id: string
+  message: string | null
+  /** 'Pendiente' | 'Aceptada' | 'Rechazada' | 'Cancelada' */
+  status: string
+  created_at: string
+  users: {
+    user_id: string
+    username: string
+    display_name: string | null
+    musician_profile: { years_experience: number | null; skill_summary: string | null } | null
+  }
+}
+
 export interface BandMedia {
   kind: string
   sort_order: number | null
@@ -98,7 +115,7 @@ export const bandsApi = {
     client.get<Band>(`/bands/${bandId}`).then(r => r.data),
 
   /** Actualiza nombre / descripción (solo owner). */
-  update: (bandId: string, dto: { name?: string; description?: string }) =>
+  update: (bandId: string, dto: { name?: string; description?: string; spotify_url?: string }) =>
     client.patch<Band>(`/bands/${bandId}`, dto).then(r => r.data),
 
   /** Disuelve la banda (solo owner). */
@@ -154,6 +171,23 @@ export const bandsApi = {
   /** Elimina una búsqueda (solo owner). */
   deleteOpening: (bandId: string, openingId: string) =>
     client.delete(`/bands/${bandId}/openings/${openingId}`).then(r => r.data),
+
+  /** Postulaciones recibidas en una convocatoria (dueño o admin). */
+  getApplications: (bandId: string, openingId: string) =>
+    client
+      .get<OpeningApplication[]>(`/bands/${bandId}/openings/${openingId}/applications`)
+      .then(r => r.data),
+
+  /** Acepta: suma al músico a la banda y cierra la convocatoria. */
+  acceptApplication: (applicationId: string) =>
+    client.patch(`/bands/openings/applications/${applicationId}/accept`).then(r => r.data),
+
+  rejectApplication: (applicationId: string) =>
+    client.patch(`/bands/openings/applications/${applicationId}/reject`).then(r => r.data),
+
+  /** Pasa la banda a otro integrante. */
+  transferOwnership: (bandId: string, memberId: string) =>
+    client.post(`/bands/${bandId}/members/${memberId}/transfer-ownership`).then(r => r.data),
 
   /** Postularse a una convocatoria. */
   applyToOpening: (openingId: string, dto?: { message?: string }) =>

@@ -151,6 +151,9 @@ const handleSubmit = (e: React.SubmitEvent) => {
             Crear cuenta
           </Link>
         </p>
+        <Link href="/eventos" className="text-center text-sm underline" style={{ color: '#65558F' }}>
+          Ver eventos sin iniciar sesión
+        </Link>
       </form>
     </div>
   )

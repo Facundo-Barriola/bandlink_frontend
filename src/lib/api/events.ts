@@ -54,6 +54,9 @@ export interface EventDetail extends BandEvent {
   available_capacity: number | null
 }
 
+/** Detalle para visitantes sin cuenta: sin el estado del usuario. */
+export type PublicEventDetail = Omit<EventDetail, 'user_state'>
+
 export interface SavedEvent {
   event_attendee_id: string
   status: string
@@ -106,6 +109,13 @@ export interface ListEventsParams {
 // ── API ───────────────────────────────────────────────────────────────────────
 
 export const eventsApi = {
+  // ── Sin sesión (CU13): solo eventos públicos ──
+  listPublic: (params?: { search?: string; limit?: number }) =>
+    client.get<BandEvent[]>('/public/events', { params }).then((r) => r.data),
+
+  getPublicById: (eventId: string) =>
+    client.get<PublicEventDetail>(`/public/events/${eventId}`).then((r) => r.data),
+
   /** Búsqueda por nombre (el backend espera el parámetro `name`). */
   search: (name: string, limit = 6) =>
     client.get<BandEvent[]>('/events/search', { params: { name, limit } }).then((r) => r.data),

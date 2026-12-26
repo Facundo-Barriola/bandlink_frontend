@@ -31,7 +31,7 @@ const sections: { id?: string; title: string; items: string[] }[] = [
     items: [
       'Las salas de ensayo son responsables de la veracidad de sus horarios, precios y equipamiento.',
       'Los pagos online se procesan a través de Mercado Pago; BandLink no almacena datos de tarjetas.',
-      'Las cancelaciones y reembolsos se rigen por la política de cada sala. Si la sala cancela una reserva paga, corresponde el reembolso.',
+      'Si el músico cancela con la anticipación mínima informada al cancelar, el pago online se reembolsa. Pasado ese plazo, el reembolso queda a criterio de la sala. Si la sala cancela una reserva paga, corresponde el reembolso.',
     ],
   },
   {

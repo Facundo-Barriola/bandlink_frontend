@@ -64,6 +64,7 @@ export type MusicianProfile = {
     musician_id: string
     years_experience: number
     skill_summary: string | null
+    spotify_url?: string | null
   } | null
   musician_instrument: MusicianProfileInstrument[]
   musician_genre: MusicianProfileGenre[]

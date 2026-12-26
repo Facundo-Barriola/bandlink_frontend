@@ -3,6 +3,7 @@ import { useMutation } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
 import { useAuthStore } from '@/store/auth.store'
 import { authApi } from '@/lib/api/auth'
+import { postLoginPath } from '@/lib/login-redirect'
 import type {
   LoginDTO,
   RegisterDTO,
@@ -26,7 +27,7 @@ export function useAuth() {
     onSuccess: (data) => {
       setTokens(data.access_token, data.refresh_token, data.session_id)
       setUser(data.user)
-      router.push('/dashboard')
+      router.push(postLoginPath())
     },
   })
 

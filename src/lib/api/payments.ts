@@ -21,6 +21,9 @@ export interface BookingPaymentStatus {
   can_retry: boolean
   can_refund: boolean
   can_download_receipt: boolean
+  /** Si quien consulta cancela ahora, el pago se reembolsa solo. */
+  refund_on_cancel: boolean
+  free_cancellation_hours: number
 }
 
 export interface MpConnectionStatus {

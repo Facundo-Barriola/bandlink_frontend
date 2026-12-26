@@ -1,5 +1,12 @@
 import { client } from './client'
 
+/** Filtros de músicos (CU16). El nivel se aplica al instrumento elegido. */
+export interface MusicianFilters {
+  instrument_id?: string
+  genre_id?: string
+  level?: string
+}
+
 export const discoveryApi = {
   getSuggestedMusicians: (): Promise<any[]> =>
     client.get('/discovery/musicians').then((r) => r.data),
@@ -10,9 +17,9 @@ export const discoveryApi = {
   getSuggestedBands: (): Promise<any[]> =>
     client.get('/discovery/bands').then((r) => r.data),
 
-  searchMusicians: (q: string, limit = 6): Promise<any> =>
+  searchMusicians: (q: string, limit = 6, filters: MusicianFilters = {}): Promise<any> =>
     client
-      .get('/musicians/discover', { params: { q, limit } })
+      .get('/musicians/discover', { params: { ...(q && { q }), limit, ...filters } })
       .then((r) => r.data),
 
   searchStudios: (name: string, limit = 6): Promise<any[]> =>

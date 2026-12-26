@@ -35,9 +35,10 @@ const faq: { topic: string; items: { q: string; a: string }[] }[] = [
     topic: 'Cuenta y perfil',
     items: [
       { q: '¿Cómo edito mi perfil?', a: 'Abrí el menú de tu avatar → Mi Perfil y tocá "Editar perfil". Las salas lo hacen desde Mi Estudio.' },
+      { q: '¿Cómo muestro mi música?', a: 'Editá tu perfil (o tu banda, si sos el dueño) y pegá un link de Spotify de un artista, álbum, canción o playlist. No hace falta conectar tu cuenta.' },
       { q: 'Me olvidé la contraseña', a: 'En la pantalla de inicio de sesión tocá "¿Olvidaste tu contraseña?". Te llega un mail con un enlace que vence después de un tiempo.' },
       { q: '¿Cómo cambio mi contraseña?', a: 'Desde Configuración → Cambiar contraseña. Te va a pedir la actual y la nueva.' },
-      { q: '¿Cómo elimino mi cuenta?', a: 'Desde Configuración → Eliminar cuenta. Se borran tus datos y se cierra la sesión. No se puede deshacer.' },
+      { q: '¿Cómo elimino mi cuenta?', a: 'Desde Configuración → Eliminar cuenta. Se borran tus datos y se cierra la sesión. Si tenés reservas activas, primero hay que cancelarlas. No se puede deshacer.' },
     ],
   },
   {
@@ -46,7 +47,9 @@ const faq: { topic: string; items: { q: string; a: string }[] }[] = [
       { q: '¿Para qué sirven las conexiones?', a: 'Conectarte con otro músico te permite chatear con él e invitarlo a tus bandas.' },
       { q: '¿Qué pasa con las solicitudes que ya respondí?', a: 'Quedan en Solicitudes → Gestionadas. Si querés ordenarte, podés archivarlas y las vas a ver en Archivadas.' },
       { q: '¿A quién puedo invitar a mi banda?', a: 'Solo a músicos con los que ya estás conectado. Para sumar a alguien nuevo, publicá una búsqueda de integrantes.' },
-      { q: '¿Puedo salir de una banda?', a: 'Sí, desde el perfil de la banda. Si sos el creador no podés salir: en ese caso tenés que disolver la banda.' },
+      { q: '¿Cómo funciona el ensayo inteligente?', a: 'Cada integrante carga su disponibilidad semanal. Desde la banda → Ensayo inteligente buscamos turnos con sala libre en los que pueda la mayoría, la banda vota y el ganador se reserva solo, a nombre de quien lo propuso. Se paga en la sala.' },
+      { q: '¿Qué es un SOS músico?', a: 'Si se cae alguien para una fecha, el dueño o un administrador pide un reemplazo desde la banda. Avisamos a músicos de ese instrumento y el primero que acepta entra al chat de la banda hasta el día siguiente.' },
+      { q: '¿Puedo salir de una banda?', a: 'Sí, desde el perfil de la banda. Si sos el dueño, primero transferila a otro integrante (el ícono de la corona) o disolvela.' },
     ],
   },
   {
@@ -55,13 +58,14 @@ const faq: { topic: string; items: { q: string; a: string }[] }[] = [
       { q: '¿Cómo hago una reserva?', a: 'Entrá al perfil de la sala, elegí la sala, el día y el horario libre, y confirmá. El horario queda reservado 10 minutos mientras completás la reserva y el pago.' },
       { q: '¿Cómo pago?', a: 'Con Mercado Pago, si la sala tiene los pagos online activados. El dinero va directo a la sala.' },
       { q: '¿Puedo cambiar el horario?', a: 'Sí, desde Reservas → Reprogramar, siempre que el nuevo horario esté disponible.' },
-      { q: '¿Y si cancelo?', a: 'Podés cancelar desde Reservas. Los reembolsos se rigen por la política de cada sala. Si la sala cancela una reserva paga, corresponde el reembolso.' },
+      { q: '¿Y si cancelo?', a: 'Podés cancelar desde Reservas. Si pagaste online y cancelás con la anticipación mínima (la ves al cancelar), el reembolso es automático. Si cancela la sala, se te reembolsa siempre.' },
       { q: '¿Dónde está mi comprobante?', a: 'En Reservas, en el detalle de una reserva paga, tocá "Descargar comprobante".' },
     ],
   },
   {
     topic: 'Eventos',
     items: [
+      { q: '¿Puedo ver eventos sin tener cuenta?', a: 'Sí, los públicos. Para confirmar asistencia o guardarlos hay que iniciar sesión.' },
       { q: '¿Cómo cargo el lugar de un evento?', a: 'En el formulario del evento podés escribir la dirección o tocar "Mapa" y marcar el punto exacto. Podés ponerle un nombre al lugar (por ejemplo, el nombre del bar).' },
       { q: '¿Qué es un evento privado?', a: 'Solo lo ven las personas que invitás. Después de crearlo podés elegir a quién invitar.' },
       { q: '¿Qué pasa si se llena el aforo?', a: 'Nadie más puede confirmar asistencia. Si no cargás un aforo, el evento no tiene límite.' },
@@ -73,7 +77,7 @@ const faq: { topic: string; items: { q: string; a: string }[] }[] = [
     items: [
       { q: '¿Cómo veo qué hay cerca?', a: 'Entrá al mapa desde el inicio o desde Descubrir, permití el acceso a tu ubicación y elegí el radio de búsqueda (hasta 30 km).' },
       { q: '¿Otros ven mi ubicación exacta?', a: 'Solo aparecés en el mapa si activás "Compartir mi ubicación" en Configuración, y podés dejar de compartirla cuando quieras.' },
-      { q: '¿Qué notificaciones recibo?', a: 'Solicitudes de conexión, invitaciones, mensajes nuevos, cambios en reservas y recordatorios de eventos o ensayos.' },
+      { q: '¿Qué notificaciones recibo?', a: 'Solicitudes de conexión, invitaciones, mensajes nuevos, cambios en reservas, recordatorios de eventos o ensayos y eventos nuevos de quienes seguís o de tus géneros.' },
     ],
   },
 ]

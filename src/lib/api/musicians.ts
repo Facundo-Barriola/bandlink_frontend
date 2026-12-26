@@ -24,6 +24,8 @@ export const musiciansApi = {
     profile_visibility?: string
     years_experience?: number
     skill_summary?: string
+    /** Vacío lo borra. */
+    spotify_url?: string
   }) =>
     client.patch('/musicians/profile', dto).then((r) => r.data),
 

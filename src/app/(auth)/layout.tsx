@@ -4,6 +4,7 @@
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAuthStore } from '@/store/auth.store'
+import { postLoginPath } from '@/lib/login-redirect'
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter()
@@ -17,7 +18,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
 
   useEffect(() => {
     if (mounted && accessToken) {
-      router.replace('/dashboard')
+      router.replace(postLoginPath())
     }
   }, [mounted, accessToken, router])
 

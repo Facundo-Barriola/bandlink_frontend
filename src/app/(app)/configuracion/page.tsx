@@ -336,8 +336,8 @@ function DeleteAccountSection({ isStudio }: { isStudio: boolean }) {
       title="Eliminar cuenta"
       desc={
         isStudio
-          ? 'Se desactiva tu cuenta y la de tu estudio: dejará de aparecer en búsquedas y no podrá recibir reservas.'
-          : 'Se desactiva tu cuenta: tu perfil deja de aparecer en búsquedas y se cierran todas tus sesiones.'
+          ? 'Se borran tus datos y los de tu estudio, que deja de aparecer en búsquedas. Las reservas y los pagos ya hechos se conservan sin tu nombre. Antes tenés que cancelar las reservas activas.'
+          : 'Se borran tu perfil, fotos, mensajes y conexiones. Tus bandas pasan a otro integrante y tus próximos eventos se cancelan. Las reservas y los pagos ya hechos se conservan sin tu nombre. Antes tenés que cancelar las reservas activas.'
       }
     >
       {!open ? (
@@ -350,7 +350,7 @@ function DeleteAccountSection({ isStudio }: { isStudio: boolean }) {
       ) : (
         <div className="flex flex-col gap-3 rounded-xl bg-red-50/60 p-4">
           <p className="text-sm text-red-700">
-            Esta acción no se puede deshacer desde la app. Para confirmar, escribí <b>{DELETE_WORD}</b>.
+            Esta acción no se puede deshacer. Para confirmar, escribí <b>{DELETE_WORD}</b>.
           </p>
           <input
             value={word}

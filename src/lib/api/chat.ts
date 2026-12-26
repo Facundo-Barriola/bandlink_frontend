@@ -21,6 +21,18 @@ export const chatApi = {
     return data
   },
 
+  /** Chat grupal de la banda (solo miembros). Lo crea si todavía no existe. */
+  openBandConversation: async (bandId: string): Promise<{ conversation_id: string }> => {
+    const { data } = await client.post(`/chat/conversations/band/${bandId}`)
+    return data
+  },
+
+  /** Chat músico–sala de una reserva activa (CU56). */
+  openBookingConversation: async (bookingId: string): Promise<{ conversation_id: string }> => {
+    const { data } = await client.post(`/chat/conversations/booking/${bookingId}`)
+    return data
+  },
+
   markAsRead: async (conversationId: string): Promise<void> => {
     await client.post(`/chat/conversations/${conversationId}/read`)
   },

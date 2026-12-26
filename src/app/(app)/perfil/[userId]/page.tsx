@@ -12,17 +12,13 @@ import { ReviewsSection } from '@/components/reviews/ReviewsSection'
 import { ReportButton } from '@/components/reviews/ReportButton'
 import { chatApi } from '@/lib/api/chat'
 import { useAvatarStore } from '@/store/avatar.store'
+import { SpotifyLinkInput, SpotifySection } from '@/components/spotify/SpotifySection'
+import { apiErrorMessage } from '@/lib/booking-format'
 import {
     Music2, Users, Camera, ImageIcon,
     Pencil, Plus, X, MapPin, ChevronRight,
     MessageCircle, UserPlus, UserCheck, UserX,
 } from 'lucide-react'
-
-const SPOTIFY_ICON = (
-    <svg viewBox="0 0 24 24" className="w-5 h-5 fill-[#1DB954]" xmlns="http://www.w3.org/2000/svg">
-        <path d="M12 0C5.373 0 0 5.373 0 12s5.373 12 12 12 12-5.373 12-12S18.627 0 12 0zm5.516 17.318a.75.75 0 0 1-1.032.25c-2.827-1.727-6.387-2.117-10.578-1.16a.75.75 0 1 1-.334-1.463c4.587-1.047 8.52-.596 11.695 1.341a.75.75 0 0 1 .249 1.032zm1.47-3.268a.937.937 0 0 1-1.288.308c-3.233-1.987-8.163-2.563-11.984-1.403a.937.937 0 0 1-.578-1.786c4.37-1.314 9.8-.678 13.542 1.594a.937.937 0 0 1 .308 1.287zm.127-3.402C15.27 8.45 9.395 8.25 5.92 9.303a1.125 1.125 0 1 1-.652-2.154c4.024-1.218 10.718-.982 14.944 1.58a1.125 1.125 0 0 1-1.098 1.919z" />
-    </svg>
-)
 
 const inputClass = 'w-full border p-3 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#65558F] border-[#65558F] placeholder-[#65558F]/50 text-[#65558F]'
 const labelClass = 'block text-sm font-semibold text-[#65558F] mb-1'
@@ -43,6 +39,7 @@ export default function PerfilPage() {
         bio: '',
         skill_summary: '',
         years_experience: '',
+        spotify_url: '',
     })
     const [editTab, setEditTab] = useState<'info' | 'instrumentos' | 'generos'>('info')
     const [instSearch, setInstSearch] = useState('')
@@ -172,13 +169,14 @@ export default function PerfilPage() {
         e.target.value = ''
     }
 
-    const { mutate: saveProfile, isPending: saving } = useMutation({
+    const { mutate: saveProfile, isPending: saving, error: saveError, reset: resetSave } = useMutation({
         mutationFn: () =>
             musiciansApi.updateProfile({
                 display_name: form.display_name || undefined,
                 bio: form.bio || undefined,
                 skill_summary: form.skill_summary || undefined,
                 years_experience: form.years_experience ? parseInt(form.years_experience) : undefined,
+                spotify_url: form.spotify_url,
             }),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['musician-profile', profileUserId] })
@@ -236,7 +234,9 @@ export default function PerfilPage() {
             bio: profile.bio ?? '',
             skill_summary: profile.musician_profile?.skill_summary ?? '',
             years_experience: String(profile.musician_profile?.years_experience ?? ''),
+            spotify_url: profile.musician_profile?.spotify_url ?? '',
         })
+        resetSave()
         setEditOpen(true)
     }
 
@@ -650,30 +650,11 @@ export default function PerfilPage() {
                     )}
                 </div>
 
-                <div className="bg-white rounded-2xl shadow-sm p-6">
-                    <div className="flex items-center justify-between mb-4">
-                        <div className="flex items-center gap-2">
-                            {SPOTIFY_ICON}
-                            <h2 className="text-base font-bold text-gray-900">Spotify</h2>
-                        </div>
-                        {isOwnProfile && (
-                            <button
-                                className="flex items-center gap-2 px-4 py-2 rounded-full text-sm font-semibold text-white hover:opacity-90 transition-opacity"
-                                style={{ backgroundColor: '#1DB954' }}
-                            >
-                                <svg viewBox="0 0 24 24" className="w-4 h-4 fill-white" xmlns="http://www.w3.org/2000/svg">
-                                    <path d="M12 0C5.373 0 0 5.373 0 12s5.373 12 12 12 12-5.373 12-12S18.627 0 12 0zm5.516 17.318a.75.75 0 0 1-1.032.25c-2.827-1.727-6.387-2.117-10.578-1.16a.75.75 0 1 1-.334-1.463c4.587-1.047 8.52-.596 11.695 1.341a.75.75 0 0 1 .249 1.032zm1.47-3.268a.937.937 0 0 1-1.288.308c-3.233-1.987-8.163-2.563-11.984-1.403a.937.937 0 0 1-.578-1.786c4.37-1.314 9.8-.678 13.542 1.594a.937.937 0 0 1 .308 1.287zm.127-3.402C15.27 8.45 9.395 8.25 5.92 9.303a1.125 1.125 0 1 1-.652-2.154c4.024-1.218 10.718-.982 14.944 1.58a1.125 1.125 0 0 1-1.098 1.919z" />
-                                </svg>
-                                Conectar Spotify
-                            </button>
-                        )}
-                    </div>
-                    <p className="text-sm text-gray-400 text-center py-8">
-                        {isOwnProfile
-                            ? 'Conectá tu cuenta de Spotify para mostrar los artistas que más escuchás.'
-                            : 'Este músico no conectó su Spotify todavía.'}
-                    </p>
-                </div>
+                <SpotifySection
+                    url={profile?.musician_profile?.spotify_url}
+                    canEdit={isOwnProfile}
+                    onEdit={() => { setEditTab('info'); openEdit() }}
+                />
 
             </main>
 
@@ -783,6 +764,19 @@ export default function PerfilPage() {
                                             className={inputClass}
                                         />
                                     </div>
+                                    <div>
+                                        <label className={labelClass}>Spotify</label>
+                                        <SpotifyLinkInput
+                                            value={form.spotify_url}
+                                            onChange={(spotify_url) => setForm((f) => ({ ...f, spotify_url }))}
+                                            className={inputClass}
+                                        />
+                                    </div>
+                                    {saveError && (
+                                        <p className="text-sm text-red-500 bg-red-50 border border-red-200 rounded-lg px-4 py-3">
+                                            {apiErrorMessage(saveError, 'No se pudo guardar el perfil.')}
+                                        </p>
+                                    )}
                                     <button
                                         onClick={() => saveProfile()}
                                         disabled={saving}

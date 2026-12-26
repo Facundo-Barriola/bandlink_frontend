@@ -39,7 +39,25 @@ export interface ReviewInput {
 
 export type ReportTarget = 'user' | 'studio' | 'band' | 'event' | 'booking' | 'message'
 
+export interface Report {
+  report_id: string
+  target_type: ReportTarget
+  target_id: string
+  reason: string
+  details: string | null
+  status: 'pending' | 'resolved' | 'dismissed'
+  created_at: string
+  resolved_at: string | null
+  users_reports_reporter_user_idTousers: { user_id: string; username: string; display_name: string | null }
+}
+
 export const reviewsApi = {
+  // ── Moderación (solo administradores) ──
+  getReports: (status: Report['status']) =>
+    client.get<Report[]>('/reviews/reports', { params: { status } }).then((r) => r.data),
+  moderateReport: (reportId: string, status: 'resolved' | 'dismissed') =>
+    client.patch(`/reviews/reports/${reportId}`, { status }).then((r) => r.data),
+
   // ── Salas (CU34 / CU44) ──
   getStudioReviews: (studioId: string) =>
     client.get<ReviewsResponse<StudioReview>>(`/reviews/studios/${studioId}`).then((r) => r.data),

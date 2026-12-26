@@ -14,7 +14,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { UserPlus, CalendarCheck, CalendarDays, Users, Inbox, User, Settings, LogOut, Binoculars, Building2, HelpCircle } from 'lucide-react'
+import { UserPlus, CalendarCheck, CalendarDays, Users, Inbox, User, Settings, LogOut, Binoculars, Building2, HelpCircle, ShieldAlert, Siren } from 'lucide-react'
 import { NotificationBell } from '@/components/notifications/NotificationBell'
 import { UserAvatar } from '@/components/ui/user-avatar'
 
@@ -88,6 +88,15 @@ export function AppNavbar() {
               </DropdownMenuItem>
             )}
 
+            {user?.role === 'MUSICIAN' && (
+              <DropdownMenuItem
+                onClick={() => router.push('/sos')}
+                className="flex items-center gap-2 cursor-pointer text-gray-700"
+              >
+                <Siren size={15} /> SOS músico
+              </DropdownMenuItem>
+            )}
+
             {/* Perfil de estudio — solo si es studio owner */}
             {isStudioOwner && myStudioId && (
               <DropdownMenuItem
@@ -95,6 +104,15 @@ export function AppNavbar() {
                 className="flex items-center gap-2 cursor-pointer text-gray-700"
               >
                 <Building2 size={15} /> Mi Estudio
+              </DropdownMenuItem>
+            )}
+
+            {user?.isAdmin && (
+              <DropdownMenuItem
+                onClick={() => router.push('/moderacion')}
+                className="flex items-center gap-2 cursor-pointer text-gray-700"
+              >
+                <ShieldAlert size={15} /> Moderación
               </DropdownMenuItem>
             )}
 

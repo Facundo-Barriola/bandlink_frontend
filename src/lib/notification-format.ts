@@ -1,9 +1,9 @@
 import {
   Bell, UserPlus, UserCheck, UserX, Heart, MessageCircle, Music2, CalendarDays, CalendarX,
-  CalendarCheck, CreditCard, Star, Clock, Users,
+  CalendarCheck, CreditCard, Star, Clock, Users, Siren, Sparkles,
 } from 'lucide-react'
 import type { AppNotification } from '@/lib/api/notifications'
-import { formatBookingDate, formatBookingTime } from '@/lib/booking-format'
+import { formatBookingDate, formatBookingTime, formatMoney } from '@/lib/booking-format'
 
 export interface NotificationView {
   text: string
@@ -72,6 +72,34 @@ export function describeNotification(n: AppNotification): NotificationView {
     case 'opening_application_rejected':
       return { text: `No quedaste seleccionado en la búsqueda de ${band}`, href: bandHref, icon: UserX }
 
+    // ── Ensayo inteligente y SOS ──
+    case 'rehearsal_plan_created':
+      return { text: `${actor} propuso ensayar con ${band}`, detail: 'Votá los turnos que te sirven', href: `${bandHref}/ensayos`, icon: Sparkles }
+    case 'rehearsal_booked':
+      return { text: `¡Ensayo de ${band} reservado en ${studio}!`, detail: bookingWhen, href: `${bandHref}/ensayos`, icon: CalendarCheck }
+    case 'rehearsal_failed':
+      return {
+        text: `No se reservó el ensayo de ${band}`,
+        detail: p.reason === 'unavailable' ? 'Se ocuparon los turnos votados' : 'Ninguna opción juntó los votos',
+        href: `${bandHref}/ensayos`,
+        icon: CalendarX,
+      }
+    case 'sos_received':
+      return {
+        text: `SOS: ${band} necesita ${s(p.instrument) ?? 'un músico'}`,
+        detail: eventWhen(s(p.event_starts_at)),
+        href: '/sos',
+        icon: Siren,
+      }
+    case 'sos_accepted':
+      return { text: `${actor} cubre el SOS de ${band}`, detail: 'Ya está en el chat de la banda', href: bandHref, icon: UserCheck }
+    case 'sos_withdrawn':
+      return { text: `${actor} se bajó del SOS de ${band}`, detail: 'Estamos buscando a otra persona', href: bandHref, icon: UserX }
+    case 'sos_released':
+      return { text: `${band} ya no necesita que la cubras`, href: '/sos', icon: UserX }
+    case 'sos_cancelled':
+      return { text: `${band} canceló el SOS que ibas a cubrir`, href: '/sos', icon: CalendarX }
+
     // ── Reservas y pagos ──
     case 'booking_confirmed':
       return { text: `Reserva confirmada en ${studio}`, detail: bookingWhen, href: '/reservas', icon: CalendarCheck }
@@ -94,7 +122,21 @@ export function describeNotification(n: AppNotification): NotificationView {
     case 'payment_rejected':
       return { text: `El pago de tu reserva en ${studio} fue rechazado`, detail: 'Podés reintentarlo desde Mis reservas', href: '/reservas', icon: CreditCard }
 
+    case 'payment_refunded':
+      return {
+        text: `Te reembolsaron el pago de tu reserva en ${studio}`,
+        detail: typeof p.amount === 'number' ? formatMoney(p.amount) : undefined,
+        href: '/reservas',
+        icon: CreditCard,
+      }
+    case 'band_ownership_received':
+      return { text: `${actor} te transfirió ${band}`, detail: 'Ahora sos el dueño', href: bandHref, icon: Music2 }
+
     // ── Eventos ──
+    case 'event_published':
+      return { text: `${c.band_name ?? actor} publicó ${event}`, href: eventHref, icon: CalendarDays }
+    case 'event_suggested':
+      return { text: `${event} te puede interesar`, detail: 'Coincide con tus géneros', href: eventHref, icon: CalendarDays }
     case 'event_invite_received':
       return { text: `Te invitaron a ${event}`, href: eventHref, icon: CalendarDays }
     case 'event_invite_accepted':
@@ -148,6 +190,8 @@ export function relatedQueryKeys(type: string | null): string[][] {
   if (type.startsWith('band_') || type.startsWith('opening_')) return [['bands']]
   if (type.startsWith('friend_') || type === 'new_follower') return [['social']]
   if (type === 'new_message') return [['chat']]
+  if (type.startsWith('rehearsal_')) return [['rehearsals'], ['bookings']]
+  if (type.startsWith('sos_')) return [['sos'], ['chat']]
   if (type.endsWith('review_created')) return [['studio'], ['reviews']]
   return []
 }

@@ -35,6 +35,7 @@ export type AuthUser = {
   displayName: string
   emailVerified: boolean
   role: 'MUSICIAN' | 'STUDIO_OWNER' | null
+  isAdmin?: boolean
 }
 
 export type AuthMe = {
@@ -43,7 +44,7 @@ export type AuthMe = {
   username: string
   sessionId: string
   emailVerified: boolean
-  user_roles: { role: 'MUSICIAN' | 'STUDIO_OWNER' }[]
+  user_roles: { role: 'MUSICIAN' | 'STUDIO_OWNER' | 'ADMIN' }[]
 }
 
 export type AuthTokens = {

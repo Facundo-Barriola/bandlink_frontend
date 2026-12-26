@@ -18,6 +18,17 @@ export type Conversation = {
   unread_count: number
   last_message: LastMessage | null
   members: ConversationMember[]
+  /** Solo en chats de banda. */
+  band: { band_id: string; name: string } | null
+  /** Solo en chats de reserva. `can_send` pasa a false cuando la reserva termina o se cancela. */
+  booking: {
+    booking_id: string
+    starts_at: string
+    room_name: string
+    studio_name: string
+    studio_owner_user_id: string
+    can_send: boolean
+  } | null
 }
 
 export type MessageSender = {

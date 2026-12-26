@@ -217,6 +217,8 @@ export default function ConversationPage() {
   const otherMember = conversation?.conversation_type === 'direct'
     ? conversation.members.find((m) => m.user_id !== user?.userId)
     : undefined
+  // Chat de reserva: se puede leer siempre, pero escribir solo mientras la reserva esté activa
+  const chatClosed = conversation?.booking?.can_send === false
   const isGroup = !!conversation && conversation.conversation_type !== 'direct'
 
   // ── Socket ────────────────────────────────────────────────────────────────
@@ -270,7 +272,7 @@ export default function ConversationPage() {
 
   const handleSend = useCallback(async () => {
     const body = input.trim()
-    if (!body || sending) return
+    if (!body || sending || chatClosed) return
     setInput('')
     setSending(true)
     try {
@@ -287,7 +289,7 @@ export default function ConversationPage() {
       setSending(false)
       inputRef.current?.focus()
     }
-  }, [input, sending, socketSend, conversationId])
+  }, [input, sending, chatClosed, socketSend, conversationId])
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === 'Enter' && !e.shiftKey) {
@@ -481,7 +483,11 @@ export default function ConversationPage() {
           )}
 
           <div className="flex items-end gap-2">
-            {editingMsg ? (
+            {chatClosed && !editingMsg ? (
+              <p className="flex-1 text-center text-sm text-gray-500 py-2">
+                La reserva ya no está activa: no se pueden enviar más mensajes.
+              </p>
+            ) : editingMsg ? (
               <>
                 <textarea
                   value={editInput}

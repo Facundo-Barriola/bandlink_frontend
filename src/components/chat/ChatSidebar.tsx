@@ -9,6 +9,7 @@ import type { Conversation } from '@/types/chat'
 import type { Friend } from '@/types/social'
 import { MessageSquare, PenSquare, Search, X, Loader2, Users } from 'lucide-react'
 import { UserAvatar } from '@/components/ui/user-avatar'
+import { formatBookingDate, formatBookingTime } from '@/lib/booking-format'
 
 export const BRAND = '#65558F'
 
@@ -29,8 +30,12 @@ export function formatChatTime(dateStr: string | null): string {
 export function getConversationName(conv: Conversation, currentUserId: string): string {
   const other = conv.members.find((m) => m.user_id !== currentUserId)
   if (conv.conversation_type === 'direct') return other?.display_name || other?.username || 'Usuario'
-  if (conv.conversation_type === 'band') return 'Chat de banda'
-  if (conv.conversation_type === 'booking') return `Reserva · ${other?.display_name || other?.username || 'Estudio'}`
+  if (conv.conversation_type === 'band') return conv.band?.name ?? 'Chat de banda'
+  if (conv.conversation_type === 'booking') {
+    const otherIsStudio = !!conv.booking && other?.user_id === conv.booking.studio_owner_user_id
+    const name = otherIsStudio ? conv.booking?.studio_name : other?.display_name || other?.username
+    return `Reserva · ${name || 'Estudio'}`
+  }
   return 'Conversación'
 }
 
@@ -39,7 +44,8 @@ export function getConversationSubtitle(conv: Conversation, currentUserId: strin
     const other = conv.members.find((m) => m.user_id !== currentUserId)
     return other?.username ? `@${other.username}` : 'Mensaje directo'
   }
-  if (conv.conversation_type === 'band') return `${conv.members.length} integrantes`
+  if (conv.conversation_type === 'band') return `${conv.members.length + 1} integrantes`
+  if (conv.booking) return `${conv.booking.room_name} · ${formatBookingDate(conv.booking.starts_at)} ${formatBookingTime(conv.booking.starts_at)}`
   return 'Chat de reserva'
 }
 

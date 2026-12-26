@@ -110,7 +110,12 @@ export const bookingsApi = {
     client.post<Booking>(`/bookings/${bookingId}/confirm`).then((r) => r.data),
 
   cancel: (bookingId: string, reason?: string) =>
-    client.post<Booking>(`/bookings/${bookingId}/cancel`, { reason }).then((r) => r.data),
+    client
+      .post<Booking & { refund: { status: 'refunded' | 'not_eligible' | 'no_payment' | 'failed'; amount?: number } }>(
+        `/bookings/${bookingId}/cancel`,
+        { reason },
+      )
+     .then((r) => r.data),
 
   reschedule: (bookingId: string, data: BookingWindowInput & { room_id?: string }) =>
     client.patch<Booking>(`/bookings/${bookingId}/reschedule`, data).then((r) => r.data),

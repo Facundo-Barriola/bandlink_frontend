@@ -12,6 +12,11 @@ import { socialApi } from '@/lib/api/social'
 import { musiciansApi } from '@/lib/api/musicians'
 import type { BandMember, BandOpening } from '@/lib/api/bands'
 import { UserAvatar } from '@/components/ui/user-avatar'
+import { ApplicationsModal } from '@/components/bands/ApplicationsModal'
+import { chatApi } from '@/lib/api/chat'
+import { SosPanel } from '@/components/sos/SosPanel'
+import { SpotifyLinkInput, SpotifySection } from '@/components/spotify/SpotifySection'
+import { apiErrorMessage } from '@/lib/booking-format'
 import {
   Music2,
   ArrowLeft,
@@ -35,6 +40,9 @@ import {
   Film,
   Upload,
   Camera,
+  MessageCircle,
+  Inbox,
+  Sparkles,
 } from 'lucide-react'
 
 // ── Avatar ────────────────────────────────────────────────────────────────────
@@ -52,12 +60,14 @@ function MemberRow({
   isSelf,
   canKick,
   onKick,
+  onTransfer,
 }: {
   member: BandMember
   isOwner: boolean
   isSelf: boolean
   canKick: boolean
   onKick: () => void
+  onTransfer: () => void
 }) {
   const name = member.users?.display_name || member.users?.username || 'Usuario'
   return (
@@ -83,6 +93,16 @@ function MemberRow({
         </div>
         <p className="text-xs text-gray-400">@{member.users?.username ?? '—'}</p>
       </div>
+      {canKick && (
+        <button
+          onClick={onTransfer}
+          className="w-8 h-8 rounded-full flex items-center justify-center text-[#65558F]/60 hover:bg-[#65558F]/10 hover:text-[#65558F] transition-colors shrink-0"
+          title="Transferir la banda"
+          aria-label="Transferir la banda"
+        >
+          <Crown size={15} />
+        </button>
+      )}
       {canKick && (
         <button
           onClick={onKick}
@@ -249,16 +269,19 @@ function EditModal({
   bandId,
   initialName,
   initialDescription,
+  initialSpotifyUrl,
   onClose,
 }: {
   bandId: string
   initialName: string
   initialDescription?: string | null
+  initialSpotifyUrl?: string | null
   onClose: () => void
 }) {
   const qc = useQueryClient()
   const [name, setName] = useState(initialName)
   const [description, setDescription] = useState(initialDescription ?? '')
+  const [spotifyUrl, setSpotifyUrl] = useState(initialSpotifyUrl ?? '')
   const [error, setError] = useState<string | null>(null)
 
   const updateMutation = useMutation({
@@ -266,14 +289,13 @@ function EditModal({
       bandsApi.update(bandId, {
         name: name.trim(),
         description: description.trim() || undefined,
+        spotify_url: spotifyUrl,
       }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['bands', bandId] })
       onClose()
     },
-    onError: (e: any) => {
-      setError(e?.response?.data?.message ?? 'No se pudo actualizar la banda.')
-    },
+    onError: (e) => setError(apiErrorMessage(e, 'No se pudo actualizar la banda.')),
   })
 
   return (
@@ -320,6 +342,17 @@ function EditModal({
             {error}
           </div>
         )}
+
+        <div>
+          <label className="block text-sm font-semibold text-gray-700 mb-1.5">
+            Spotify <span className="text-gray-400 font-normal">(opcional)</span>
+          </label>
+          <SpotifyLinkInput
+            value={spotifyUrl}
+            onChange={setSpotifyUrl}
+            className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none focus:border-[#65558F] focus:ring-2 focus:ring-[#65558F]/20 transition"
+          />
+        </div>
 
         <button
           type="button"
@@ -573,6 +606,8 @@ export default function BandaDetailPage() {
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [showCreateOpeningModal, setShowCreateOpeningModal] = useState(false)
   const [applyingOpening, setApplyingOpening] = useState<BandOpening | null>(null)
+  const [reviewingOpening, setReviewingOpening] = useState<BandOpening | null>(null)
+  const [actionError, setActionError] = useState<string | null>(null)
   const avatarInputRef = useRef<HTMLInputElement>(null)
   const galleryInputRef = useRef<HTMLInputElement>(null)
 
@@ -608,12 +643,35 @@ export default function BandaDetailPage() {
 
   const isOwner = band?.owner_user_id === user?.userId
   const isMember = isOwner || members.some(m => m.users.user_id === user?.userId)
+  const canManage = isOwner || members.some(m => m.users.user_id === user?.userId && m.role === 'admin')
   const isFollowing = myFollows.some(f => f.target_type === 'band' && f.target_id === bandId)
 
   const kickMutation = useMutation({
     mutationFn: (memberId: string) => bandsApi.kickMember(bandId, memberId),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['bands', bandId, 'members'] }),
   })
+
+  const transferMutation = useMutation({
+    mutationFn: (memberId: string) => bandsApi.transferOwnership(bandId, memberId),
+    onSuccess: () => {
+      setActionError(null)
+      qc.invalidateQueries({ queryKey: ['bands'] })
+    },
+    onError: (e) => setActionError(apiErrorMessage(e, 'No se pudo transferir la banda.')),
+  })
+
+  const chatMutation = useMutation({
+    mutationFn: () => chatApi.openBandConversation(bandId),
+    onSuccess: (conv) => router.push(`/chat/${conv.conversation_id}`),
+    onError: (e) => setActionError(apiErrorMessage(e, 'No se pudo abrir el chat.')),
+  })
+
+  const confirmTransfer = (member: BandMember) => {
+    const name = member.users.display_name || member.users.username
+    if (confirm(`¿Transferir la banda a ${name}? Vas a quedar como integrante y no vas a poder deshacerlo.`)) {
+      transferMutation.mutate(member.band_member_id)
+    }
+  }
 
   const leaveMutation = useMutation({
     mutationFn: () => bandsApi.leave(bandId),
@@ -772,7 +830,27 @@ export default function BandaDetailPage() {
           </div>
 
           {/* Acciones */}
+          {actionError && <p className="text-xs text-red-600 bg-red-50 rounded-xl px-3 py-2">{actionError}</p>}
           <div className="flex flex-wrap gap-2 pt-2 border-t border-gray-100">
+            {isMember && (
+              <button
+                onClick={() => chatMutation.mutate()}
+                disabled={chatMutation.isPending}
+                className="flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold text-white bg-[#65558F] hover:opacity-90 transition-opacity disabled:opacity-50"
+              >
+                {chatMutation.isPending ? <Loader2 size={13} className="animate-spin" /> : <MessageCircle size={13} />}
+                Chat de la banda
+              </button>
+            )}
+            {isMember && (
+              <button
+                onClick={() => router.push(`/bandas/${bandId}/ensayos`)}
+                className="flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold bg-[#65558F1A] text-[#65558F] hover:bg-[#65558F]/20 transition-colors"
+              >
+                <Sparkles size={13} />
+                Ensayo inteligente
+              </button>
+            )}
             {isOwner && (
               <>
                 <button
@@ -860,6 +938,8 @@ export default function BandaDetailPage() {
           </div>
         </div>
 
+        {canManage && <SosPanel bandId={bandId} />}
+
         {/* Búsquedas */}
         <div className="bg-white rounded-2xl shadow-sm p-6">
           <div className="flex items-center justify-between mb-4">
@@ -925,6 +1005,14 @@ export default function BandaDetailPage() {
                     )}
                     {isOwner && (
                       <button
+                        onClick={() => setReviewingOpening(opening)}
+                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border border-[#65558F]/40 text-[#65558F] hover:bg-[#65558F]/10"
+                      >
+                        <Inbox size={12} /> Postulaciones
+                      </button>
+                    )}
+                    {isOwner && (
+                      <button
                         onClick={() => deleteOpeningMutation.mutate(opening.opening_id)}
                         disabled={deleteOpeningMutation.isPending}
                         className="w-7 h-7 rounded-full flex items-center justify-center text-red-400 hover:bg-red-50 hover:text-red-600 transition-colors disabled:opacity-50"
@@ -939,6 +1027,8 @@ export default function BandaDetailPage() {
             </div>
           )}
         </div>
+
+        <SpotifySection url={band.spotify_url} canEdit={isOwner} onEdit={() => setShowEditModal(true)} />
 
         {/* Multimedia */}
         <div className="bg-white rounded-2xl shadow-sm p-6">
@@ -1041,6 +1131,7 @@ export default function BandaDetailPage() {
                   isSelf={member.users.user_id === user?.userId}
                   canKick={isOwner && member.users.user_id !== user?.userId}
                   onKick={() => kickMutation.mutate(member.band_member_id)}
+                  onTransfer={() => confirmTransfer(member)}
                 />
               ))}
             </div>
@@ -1062,6 +1153,7 @@ export default function BandaDetailPage() {
           bandId={bandId}
           initialName={band.name}
           initialDescription={band.description}
+          initialSpotifyUrl={band.spotify_url}
           onClose={() => setShowEditModal(false)}
         />
       )}
@@ -1069,6 +1161,14 @@ export default function BandaDetailPage() {
         <CreateOpeningModal
           bandId={bandId}
           onClose={() => setShowCreateOpeningModal(false)}
+        />
+      )}
+      {reviewingOpening && (
+        <ApplicationsModal
+          bandId={bandId}
+          // La versión fresca: al aceptar a alguien la búsqueda pasa a "Cerrada"
+          opening={openings.find(o => o.opening_id === reviewingOpening.opening_id) ?? reviewingOpening}
+          onClose={() => setReviewingOpening(null)}
         />
       )}
       {applyingOpening && (

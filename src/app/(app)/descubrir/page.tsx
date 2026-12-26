@@ -21,7 +21,9 @@ import {
   Guitar,
   Map as MapIcon,
 } from 'lucide-react'
-import { discoveryApi } from '@/lib/api/discovery'
+import { discoveryApi, type MusicianFilters } from '@/lib/api/discovery'
+import { musiciansApi } from '@/lib/api/musicians'
+import type { InstrumentLevel } from '@/types/musician'
 import { UserAvatar } from '@/components/ui/user-avatar'
 
 // ── Tipos ─────────────────────────────────────────────────────────────────────
@@ -317,19 +319,85 @@ function BandCard({ band, onClick }: { band: any; onClick: () => void }) {
   )
 }
 
+// ── Filtros de músicos (CU16) ─────────────────────────────────────────────────
+
+const LEVELS: InstrumentLevel[] = ['Principiante', 'Intermedio', 'Avanzado', 'Profesional']
+
+function MusicianFiltersBar({
+  filters,
+  onChange,
+}: {
+  filters: MusicianFilters
+  onChange: (filters: MusicianFilters) => void
+}) {
+  const { data: instruments = [] } = useQuery({
+    queryKey: ['musicians', 'catalog', 'instruments'],
+    queryFn: musiciansApi.getInstrumentCatalog,
+    staleTime: Infinity,
+  })
+  const { data: genres = [] } = useQuery({
+    queryKey: ['musicians', 'catalog', 'genres'],
+    queryFn: musiciansApi.getGenreCatalog,
+    staleTime: Infinity,
+  })
+
+  const set = (key: keyof MusicianFilters, value: string) => {
+    const next = { ...filters }
+    if (value) next[key] = value
+    else delete next[key]
+    onChange(next)
+  }
+
+  const selectClass =
+    'rounded-xl border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-[#65558F]/40'
+
+  return (
+    <div className="flex gap-2 mt-3 flex-wrap items-center">
+      <select aria-label="Instrumento" value={filters.instrument_id ?? ''} onChange={(e) => set('instrument_id', e.target.value)} className={selectClass}>
+        <option value="">Cualquier instrumento</option>
+        {instruments.map((i) => <option key={i.instrument_id} value={i.instrument_id}>{i.name}</option>)}
+      </select>
+      <select aria-label="Nivel" value={filters.level ?? ''} onChange={(e) => set('level', e.target.value)} className={selectClass}>
+        <option value="">Cualquier nivel</option>
+        {LEVELS.map((l) => <option key={l} value={l}>{l}</option>)}
+      </select>
+      <select aria-label="Género" value={filters.genre_id ?? ''} onChange={(e) => set('genre_id', e.target.value)} className={selectClass}>
+        <option value="">Cualquier género</option>
+        {genres.map((g) => <option key={g.genre_id} value={g.genre_id}>{g.name}</option>)}
+      </select>
+      {Object.keys(filters).length > 0 && (
+        <button onClick={() => onChange({})} className="text-xs font-semibold text-[#65558F] hover:underline px-2">
+          Limpiar filtros
+        </button>
+      )}
+    </div>
+  )
+}
+
 // ── Search results ────────────────────────────────────────────────────────────
 
-function SearchResults({ query, category }: { query: string; category: Category }) {
+function SearchResults({
+  query,
+  category,
+  filters,
+}: {
+  query: string
+  category: Category
+  filters: MusicianFilters
+}) {
   const router = useRouter()
+  const hasFilters = Object.keys(filters).length > 0
+  // Viendo solo músicos hay lugar para más resultados que en la vista combinada
+  const musicianLimit = category === 'musicians' ? 30 : 5
 
   const showMusicians = category === 'all' || category === 'musicians'
   const showStudios   = category === 'all' || category === 'studios'
   const showEvents    = category === 'all' || category === 'events'
 
   const { data: rawMusicians, isLoading: loadingM } = useQuery({
-    queryKey: ['search', 'musicians', query],
-    queryFn: () => discoveryApi.searchMusicians(query),
-    enabled: query.length >= 2 && showMusicians,
+    queryKey: ['search', 'musicians', query, musicianLimit, filters],
+    queryFn: () => discoveryApi.searchMusicians(query, musicianLimit, filters),
+    enabled: (query.length >= 2 || hasFilters) && showMusicians,
     staleTime: 30_000,
   })
 
@@ -360,7 +428,7 @@ function SearchResults({ query, category }: { query: string; category: Category 
   if (isLoading) return <Skeleton rows={5} />
 
   if (!hasResults) {
-    return <EmptyState icon={Search} text={`Sin resultados para "${query}"`} />
+    return <EmptyState icon={Search} text={query ? `Sin resultados para "${query}"` : 'Ningún músico coincide con esos filtros'} />
   }
 
   return (
@@ -373,7 +441,7 @@ function SearchResults({ query, category }: { query: string; category: Category 
             <span className="text-xs text-gray-400">({musicians.length})</span>
           </div>
           <div className="flex flex-col gap-2">
-            {musicians.slice(0, 5).map((m: any) => (
+            {musicians.map((m: any) => (
               <MusicianCard
                 key={m.musician_id ?? m.user_id ?? m.users?.user_id}
                 musician={m}
@@ -572,7 +640,11 @@ export default function DescubrirPage() {
   const [query, setQuery]       = useState('')
   const [category, setCategory] = useState<Category>('all')
   const debouncedQuery          = useDebounce(query, 400)
-  const isSearching             = debouncedQuery.trim().length >= 2
+  const [filters, setFilters]   = useState<MusicianFilters>({})
+  // Los filtros solo aplican viendo músicos; con uno elegido no hace falta escribir un nombre
+  const activeFilters           = category === 'musicians' ? filters : {}
+  const hasQuery                = debouncedQuery.trim().length >= 2
+  const isSearching             = hasQuery || Object.keys(activeFilters).length > 0
 
   return (
     <div className="min-h-screen bg-gray-100">
@@ -644,21 +716,29 @@ export default function DescubrirPage() {
               )
             })}
           </div>
+
+          {category === 'musicians' && <MusicianFiltersBar filters={filters} onChange={setFilters} />}
         </div>
 
         {/* ── Contenido ─────────────────────────────────────────────────── */}
         {isSearching ? (
           <div className="bg-white rounded-2xl shadow-sm p-6">
             <p className="text-sm text-gray-500 mb-5">
-              Resultados para{' '}
-              <span className="font-semibold text-gray-800">"{debouncedQuery}"</span>
+              {hasQuery ? (
+                <>
+                  Resultados para{' '}
+                  <span className="font-semibold text-gray-800">&quot;{debouncedQuery}&quot;</span>
+                </>
+              ) : (
+                'Resultados según tus filtros'
+              )}
               {category !== 'all' && (
                 <span className="ml-1 text-xs font-medium" style={{ color: '#65558F' }}>
                   · {CATEGORIES.find((c) => c.key === category)?.label}
                 </span>
               )}
             </p>
-            <SearchResults query={debouncedQuery.trim()} category={category} />
+            <SearchResults query={hasQuery ? debouncedQuery.trim() : ''} category={category} filters={activeFilters} />
           </div>
         ) : (
           <DiscoverySections category={category} />

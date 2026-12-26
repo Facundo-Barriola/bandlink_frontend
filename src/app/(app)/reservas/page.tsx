@@ -6,13 +6,14 @@ import { useRouter } from 'next/navigation'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   CalendarDays, ChevronDown, ChevronUp, CreditCard, FileDown, Ban, CheckCheck,
-  CalendarClock, Undo2, Loader2, Building2, User, Store, Star,
+  CalendarClock, Undo2, Loader2, Building2, User, Store, Star, MessageCircle,
 } from 'lucide-react'
 import { AppNavbar } from '@/components/AppNavbar'
 import { useAuthStore } from '@/store/auth.store'
 import { bookingsApi, type Booking } from '@/lib/api/bookings'
 import { paymentsApi, startCheckout } from '@/lib/api/payments'
 import { studioApi } from '@/lib/api/studio'
+import { chatApi } from '@/lib/api/chat'
 import { BookingModal } from '@/components/bookings/BookingModal'
 import type { Room } from '@/types/studio'
 import {
@@ -260,7 +261,23 @@ function BookingCard({ booking, role, rooms }: { booking: Booking; role: Role; r
 
   const cancel = useMutation({
     mutationFn: () => bookingsApi.cancel(booking.booking_id, reason.trim() || undefined),
-    onSuccess: () => { setCancelOpen(false); setError(null); invalidate() },
+    onSuccess: ({ refund: result }) => {
+      setCancelOpen(false)
+      setError(null)
+      if (result.status === 'failed') {
+        alert(
+          role === 'studio'
+            ? 'La reserva se canceló, pero Mercado Pago rechazó el reembolso. Reintentalo desde el historial con “Reembolsar pago”.'
+            : 'La reserva se canceló, pero el reembolso no se pudo procesar. Contactá a la sala para que lo reintente.',
+        )
+      }
+      invalidate()
+    },
+    onError: onErr,
+  })
+  const openChat = useMutation({
+    mutationFn: () => chatApi.openBookingConversation(booking.booking_id),
+    onSuccess: (conv) => router.push(`/chat/${conv.conversation_id}`),
     onError: onErr,
   })
   const complete = useMutation({
@@ -300,6 +317,8 @@ function BookingCard({ booking, role, rooms }: { booking: Booking; role: Role; r
   const canConfirmWithoutPay = role === 'musician' && status === 'hold'
   const canReschedule = role === 'musician' && isActive && !ended && status !== 'hold'
   const canCancel = isActive && !ended
+  const canChat = !ended && (status === 'confirmed' || status === 'pending_payment')
+  const hasApprovedPayment = payment?.payment_status === 'approved'
   const canComplete = role === 'studio' && status === 'confirmed' && ended
 
   return (
@@ -370,8 +389,12 @@ function BookingCard({ booking, role, rooms }: { booking: Booking; role: Role; r
           {cancelOpen ? (
             <div className="flex flex-col gap-2 bg-red-50/50 rounded-xl p-3">
               <p className="text-sm font-semibold text-red-600">¿Cancelar esta reserva?</p>
-              {role === 'studio' && payment?.can_refund && (
-                <p className="text-xs text-gray-500">La reserva tiene un pago aprobado. Después de cancelar podés reembolsarlo.</p>
+              {hasApprovedPayment && (
+                <p className="text-xs text-gray-600">
+                  {payment.refund_on_cancel
+                    ? `Se ${role === 'studio' ? 'le reembolsará al músico' : 'te reembolsará'} el pago (${formatMoney(payment.amount - payment.refunded_amount)}) por Mercado Pago.`
+                    : `Faltan menos de ${payment.free_cancellation_hours} h para la reserva: si cancelás ahora, el pago no se reembolsa.`}
+                </p>
               )}
               <textarea
                 value={reason}
@@ -396,6 +419,11 @@ function BookingCard({ booking, role, rooms }: { booking: Booking; role: Role; r
               {canConfirmWithoutPay && (
                 <ActionButton onClick={() => confirm.mutate()} loading={confirm.isPending} icon={Store}>
                   Confirmar y pagar en la sala
+                </ActionButton>
+              )}
+              {canChat && (
+                <ActionButton onClick={() => openChat.mutate()} loading={openChat.isPending} icon={MessageCircle}>
+                  {role === 'studio' ? 'Escribirle al músico' : 'Escribirle a la sala'}
                 </ActionButton>
               )}
               {canReschedule && (
