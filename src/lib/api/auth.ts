@@ -36,6 +36,10 @@ export const authApi = {
   resendVerification: () =>
     client.post('/auth/resend-verification').then((r) => r.data),
 
+  /** Sin sesión: para quien todavía no puede iniciar sesión por no haber verificado. */
+  resendVerificationByEmail: (email: string) =>
+    client.post('/auth/resend-verification-email', { email }).then((r) => r.data),
+
   refresh: (refreshToken: string, sessionId: string) =>
     client
       .post<AuthTokens>('/auth/refresh', { refreshToken, sessionId })

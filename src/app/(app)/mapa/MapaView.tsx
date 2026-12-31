@@ -13,6 +13,7 @@ import { apiErrorMessage } from '@/lib/booking-format'
 const DEFAULT_CENTER = { lat: -34.6037, lng: -58.3816 } // Obelisco, CABA
 const RADIUS_OPTIONS = [1, 2, 5, 10, 20, 30]
 const SHARE_KEY = 'bandlink:sharing-location'
+const SHARE_REFRESH_MS = 2 * 60_000 // el backend borra la ubicación a los 5 minutos sin novedades
 const GEO_SUPPORTED = typeof navigator !== 'undefined' && 'geolocation' in navigator
 
 type Filter = 'all' | MapItemType
@@ -99,6 +100,19 @@ export default function MapaView() {
     if (sharing && userPos) geoApi.setMyLocation(userPos.lat, userPos.lng).catch(() => {})
   }, [sharing, userPos])
 
+  // Renueva la ubicación compartida (sin recentrar el mapa) para no desaparecer a los 5 minutos
+  useEffect(() => {
+    if (!sharing) return
+    const id = setInterval(() => {
+      navigator.geolocation?.getCurrentPosition(
+        (pos) => setUserPos({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
+        () => setUserPos((prev) => prev && { ...prev }), // sin lectura nueva: reenvía la última
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 },
+      )
+    }, SHARE_REFRESH_MS)
+    return () => clearInterval(id)
+  }, [sharing])
+
   const toggleSharing = async () => {
     setShareError(null)
     try {
@@ -118,12 +132,15 @@ export default function MapaView() {
   }
 
   // ── CU48/49/50/51: búsqueda por cercanía ───────────────────────────────────
-  const { data, isFetching, error } = useQuery({
+  const { data, isLoading, isPlaceholderData, error } = useQuery({
     queryKey: ['geo', 'nearby', center.lat.toFixed(4), center.lng.toFixed(4), radiusKm],
     queryFn: () => geoApi.nearby({ lat: center.lat, lng: center.lng, radius_km: radiusKm, type: 'all' }),
     enabled: !locating,
     placeholderData: (prev) => prev,
+    refetchInterval: 30_000, // respaldo del aviso por socket y para quitar a quienes se desconectaron
   })
+  // Solo búsquedas nuevas: los refrescos en segundo plano no muestran "Buscando…"
+  const searching = isLoading || isPlaceholderData
 
   const allItems: ListItem[] = useMemo(() => {
     if (!data) return []
@@ -278,7 +295,7 @@ export default function MapaView() {
                   <Search size={14} /> Buscar en esta zona
                 </button>
               )}
-              {isFetching && (
+              {searching && (
                 <div className="absolute bottom-3 left-3 z-10 bg-white/90 rounded-full px-3 py-1.5 text-xs text-gray-500 flex items-center gap-1.5 shadow">
                   <Loader2 size={12} className="animate-spin" /> Buscando…
                 </div>
@@ -292,7 +309,7 @@ export default function MapaView() {
               </p>
               {error && <p className="text-sm text-red-500">{apiErrorMessage(error)}</p>}
               <div className="overflow-y-auto flex flex-col gap-1 -mx-1 px-1">
-                {!isFetching && items.length === 0 && (
+                {!searching && items.length === 0 && (
                   <p className="text-sm text-gray-400 py-8 text-center">
                     No encontramos nada en esta zona. Probá ampliando el radio.
                     {filter === 'event' && (

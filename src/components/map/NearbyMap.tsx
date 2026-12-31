@@ -97,6 +97,7 @@ export default function NearbyMap({ center, radiusKm, userPos, items, selectedId
   const loadedRef = useRef(false)
   const markersRef = useRef<Map<string, { marker: mapboxgl.Marker; popup: mapboxgl.Popup }>>(new Map())
   const userMarkerRef = useRef<mapboxgl.Marker | null>(null)
+  const focusedIdRef = useRef<string | null>(null)
   const onUserMoveRef = useRef(onUserMove)
   const onSelectRef = useRef(onSelect)
 
@@ -193,10 +194,13 @@ export default function NearbyMap({ center, radiusKm, userPos, items, selectedId
   // ── Selección desde la lista ───────────────────────────────────────────────
   useEffect(() => {
     const map = mapRef.current
+    if (!selectedId) focusedIdRef.current = null
     if (!map || !selectedId) return
     const entry = markersRef.current.get(selectedId)
     if (!entry) return
-    map.flyTo({ center: entry.marker.getLngLat(), zoom: Math.max(map.getZoom(), 14), duration: 600 })
+    // Si solo se actualizaron los resultados, no le movemos el mapa al usuario
+    if (focusedIdRef.current !== selectedId) map.flyTo({ center: entry.marker.getLngLat(), zoom: Math.max(map.getZoom(), 14), duration: 600 })
+    focusedIdRef.current = selectedId
     if (!entry.popup.isOpen()) entry.marker.togglePopup()
   }, [selectedId, items])
 

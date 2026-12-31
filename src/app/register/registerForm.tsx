@@ -1,14 +1,13 @@
 "use client";
 import React, { useState } from "react";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
+import { AuthCard, AuthError, authButtonClass } from "@/components/auth/AuthCard";
+import { ResendVerification } from "@/components/auth/ResendVerification";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000";
 
 export default function RegisterForm() {
-  const router = useRouter();
-
   // Obligatorios
   const [username, setUsername] = useState("");
   const [displayName, setDisplayName] = useState("");
@@ -23,6 +22,7 @@ export default function RegisterForm() {
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [registered, setRegistered] = useState<{ email: string; sent: boolean } | null>(null);
   const [acceptTerms, setAcceptTerms] = useState(false);
 
   const onSubmit = async (e: React.SubmitEvent) => {
@@ -66,7 +66,8 @@ export default function RegisterForm() {
         );
       }
 
-      router.push("/login");
+      const data = await res.json().catch(() => ({}));
+      setRegistered({ email, sent: data.verification_sent !== false });
     } catch (err: any) {
       setError(err.message || "Error inesperado.");
     } finally {
@@ -76,6 +77,25 @@ export default function RegisterForm() {
 
   const inputClass =
     "w-full border p-3 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#65558F] border-[#65558F] placeholder-[#65558F]/50 text-[#65558F]";
+
+  if (registered) {
+    return (
+      <AuthCard title="Verificá tu email">
+        {registered.sent ? (
+          <p className="text-sm text-gray-500 text-center">
+            Te enviamos un link a <strong>{registered.email}</strong>. Abrilo para activar tu cuenta y poder iniciar
+            sesión. Si no lo ves, revisá la carpeta de spam.
+          </p>
+        ) : (
+          <AuthError msg={`Creamos tu cuenta, pero no pudimos enviar el mail a ${registered.email}. Probá reenviarlo.`} />
+        )}
+        <ResendVerification email={registered.email} />
+        <Link href="/login" className={`${authButtonClass} text-center`}>
+          Iniciar sesión
+        </Link>
+      </AuthCard>
+    );
+  }
 
   return (
     <div className="flex justify-center items-center min-h-screen bg-gray-100 py-10">

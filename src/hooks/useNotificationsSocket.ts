@@ -40,6 +40,11 @@ export function useNotificationsSocket(onNotification?: (n: AppNotification) => 
       cbRef.current?.(n)
     })
 
+    // Alguien apareció, se movió o dejó de compartir: solo refresca si el mapa está abierto
+    socket.on('map_updated', () => {
+      queryClient.invalidateQueries({ queryKey: ['geo', 'nearby'] })
+    })
+
     return () => {
       socket.disconnect()
     }

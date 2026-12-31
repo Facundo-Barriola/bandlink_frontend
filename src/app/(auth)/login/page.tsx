@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { useAuth } from '@/hooks/useAuth'
 import { useAuthStore } from '@/store/auth.store'
 import Image from 'next/image'
+import { ResendVerification } from '@/components/auth/ResendVerification'
 
 export default function LoginPage() {
   const { login } = useAuth()
@@ -25,6 +26,8 @@ const handleSubmit = (e: React.SubmitEvent) => {
 
   const errorMessage =
     (login.error as any)?.response?.data?.message ?? 'Ocurrió un error. Intentá de nuevo.'
+
+  const notVerified = (login.error as any)?.response?.data?.code === 'EMAIL_NOT_VERIFIED'
 
   const inputClass =
     'w-full border p-3 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#65558F] border-[#65558F] placeholder-[#65558F]/50 text-[#65558F]'
@@ -126,6 +129,7 @@ const handleSubmit = (e: React.SubmitEvent) => {
             <p className="text-sm text-red-600">{errorMessage}</p>
           </div>
         )}
+        {notVerified && <ResendVerification email={login.variables?.email ?? email} />}
 
         <button
           type="submit"
